@@ -11,7 +11,7 @@ window.CONFIG = {
   URL_SERVIDOR: "https://script.google.com/macros/s/AKfycbxA75cy9aHrA-TpmJtCG49ib8kvrGwDUiz8h358HowcVP76tO37fZk4x_38roNmGQ0/exec",
 
   // Nombre de la red, tal como lo verá la gente.
-  NOMBRE_RED: "Hermosillenses de Bien",
+  NOMBRE_RED: "Hermosillenses de Bien con Célida",
 
   // Frase corta que aparece debajo del nombre en la invitación.
   LEMA: "Una red de amigos y familias que queremos lo mejor para Hermosillo.",
@@ -29,11 +29,11 @@ window.CONFIG = {
 
   // Mensaje que se manda por WhatsApp. {liga} se cambia solo por la liga de la pareja.
   MENSAJE_WHATSAPP:
-    "¡Hola! Te invito a sumarte a *Hermosillenses de Bien*, una red de amigos y familias " +
+    "¡Hola! Te invito a sumarte a *Hermosillenses de Bien con Célida*, una red de amigos y familias " +
     "que queremos lo mejor para Hermosillo. Solo toma un minuto 🙌\n\n{liga}",
 
   // Quién es responsable de los datos (aparece junto al aviso de privacidad).
-  RESPONSABLE_DATOS: "el equipo de Hermosillenses de Bien",
+  RESPONSABLE_DATOS: "el equipo de Hermosillenses de Bien con Célida",
 
   // Colonias que se sugieren mientras la persona escribe. Si una no está,
   // la persona puede escribirla completa. Se pueden agregar más.
