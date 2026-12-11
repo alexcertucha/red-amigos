@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Aviso de privacidad</title>
+<script src="config.js"></script>
+<style>
+  body{margin:0;background:#f6f5f1;color:#1c1917;font:19px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  main{max-width:680px;margin:0 auto;padding:28px 22px 60px}
+  h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:8px 0 6px}
+  h2{font-size:21px;margin:28px 0 6px}
+  p,li{color:#3f3a36}
+  .fecha{color:#78716c;font-size:16px;margin:0 0 20px}
+  .resumen{background:#fff;border-radius:20px;padding:18px 22px;box-shadow:0 10px 28px -8px rgba(28,25,23,.12)}
+  .resumen li{margin:6px 0}
+  .pendiente{background:#fef3c7;border-radius:6px;padding:0 4px}
+  button{margin-top:30px;width:100%;min-height:60px;border:0;border-radius:16px;background:#1c1917;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <h1>Aviso de privacidad</h1>
+  <p class="fecha">Versión simplificada · <span id="red"></span></p>
+
+  <div class="resumen">
+    <b>En pocas palabras:</b>
+    <ul>
+      <li>Te pedimos <b>nombre, celular y colonia</b>. Nada más.</li>
+      <li>Los usamos <b>solo para contactarte</b> por WhatsApp o llamada sobre las actividades de la red.</li>
+      <li><b>No los vendemos ni los compartimos</b> con nadie.</li>
+      <li>Puedes pedir que <b>te borremos</b> cuando quieras.</li>
+    </ul>
+  </div>
+
+  <h2>¿Quién es responsable de tus datos?</h2>
+  <p><span class="pendiente">[NOMBRE COMPLETO DE LA PERSONA O ASOCIACIÓN RESPONSABLE]</span>, con domicilio en
+     <span class="pendiente">[DOMICILIO]</span>, Hermosillo, Sonora.</p>
+
+  <h2>¿Qué datos usamos?</h2>
+  <p>Tu nombre, tu número de celular y tu colonia. No pedimos tu credencial de elector, tu CURP ni ningún dato sensible.</p>
+
+  <h2>¿Para qué los usamos?</h2>
+  <p>Para invitarte y mantenerte informado sobre las actividades de la red, por WhatsApp o llamada.
+     También usamos el total de personas y las colonias, sin nombres, para saber cuánto ha crecido la red.</p>
+
+  <h2>¿Con quién los compartimos?</h2>
+  <p>Con nadie. Solo el equipo coordinador tiene acceso a ellos.</p>
+
+  <h2>¿Cómo pido que me borren o corrijan mis datos?</h2>
+  <p>Escribe a <span class="pendiente">[CORREO O WHATSAPP DE CONTACTO]</span> con tu nombre y tu número de celular.
+     Te responderemos en un máximo de 20 días hábiles. Este es tu derecho de Acceso, Rectificación, Cancelación y Oposición
+     (derechos ARCO), de acuerdo con la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>
+
+  <h2>Cambios a este aviso</h2>
+  <p>Si este aviso cambia, lo publicaremos en esta misma página.</p>
+
+  <button onclick="window.close(); setTimeout(function(){ history.length > 1 ? history.back() : location.href = './'; }, 300)">Cerrar y regresar</button>
+</main>
+<script>document.getElementById("red").textContent = (window.CONFIG || {}).NOMBRE_RED || "";</script>
+</body>
+</html>

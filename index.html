@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#9f2241">
+<meta name="robots" content="noindex">
+<title>Red de amigos</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
+<style>
+:root{
+  --marca:#9f2241; --marca-osc:#6f182e; --marca-suave:#f5e4e8;
+  --fondo:#f6f5f1; --tinta:#1c1917; --tinta-2:#57534e; --linea:#e7e5e0; --pista:#eeece7;
+  --wa:#128c4a; --wa-osc:#0d703b;
+  --ok-f:#dcfce7; --ok-t:#14532d; --casi-f:#fef3c7; --casi-t:#78350f; --atras-f:#ffedd5; --atras-t:#9a3412; --rojo:#c2410c;
+  --sombra:0 1px 2px rgba(28,25,23,.05),0 10px 28px -8px rgba(28,25,23,.10);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--tinta);
+  font:19px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+a{color:var(--marca)}
+:focus-visible{outline:3px solid #2563eb;outline-offset:3px;border-radius:6px}
+[hidden]{display:none!important}
+
+/* ---------- Pantallas tipo celular ---------- */
+.pantalla{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto;
+  padding:20px 22px calc(22px + env(safe-area-inset-bottom));animation:entra .35s ease both}
+@keyframes entra{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes tiembla{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.tiembla{animation:tiembla .35s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:64px;padding:14px 22px;
+  border:0;border-radius:18px;font-size:21px;font-weight:700;cursor:pointer;text-decoration:none;text-align:center;
+  transition:transform .08s,background .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.7;cursor:wait}
+.btn svg{width:28px;height:28px;flex:none}
+.btn-marca{background:var(--marca);color:#fff;box-shadow:0 8px 20px -10px var(--marca)}
+.btn-marca:hover{background:var(--marca-osc)}
+.btn-wa{background:var(--wa);color:#fff;box-shadow:0 8px 20px -10px var(--wa)}
+.btn-wa:hover{background:var(--wa-osc)}
+.btn-claro{background:#fff;color:var(--tinta);border:2px solid var(--linea)}
+.btn-claro:hover{border-color:#d6d3cd}
+.enlace{background:none;border:0;color:var(--marca);font-weight:700;font-size:18px;text-decoration:underline;
+  text-underline-offset:3px;padding:12px 0;cursor:pointer;align-self:flex-start}
+
+.barra-arriba{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-bottom:6px}
+.atras{background:none;border:0;padding:10px 14px 10px 0;font-size:19px;font-weight:600;color:var(--tinta-2);
+  display:flex;align-items:center;gap:4px;cursor:pointer}
+.atras svg{width:24px;height:24px}
+.paso-de{font-size:16px;color:var(--tinta-2);font-weight:600}
+.progreso{height:8px;background:var(--pista);border-radius:99px;overflow:hidden;margin-bottom:34px}
+.progreso>i{display:block;height:100%;background:var(--marca);border-radius:99px;transition:width .5s ease}
+
+.pregunta{font-size:32px;line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:0 0 10px}
+.pregunta label{cursor:text}
+.ayuda{color:var(--tinta-2);margin:0 0 22px;font-size:19px}
+.campo{width:100%;font-size:26px;padding:18px 20px;border:2px solid #d6d3cd;border-radius:18px;background:#fff;
+  outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none;appearance:none}
+.campo::placeholder{color:#b5b0a8}
+.campo:focus{border-color:var(--marca);box-shadow:0 0 0 5px var(--marca-suave)}
+.campo.mal{border-color:var(--rojo)}
+.error{color:var(--rojo);font-weight:600;margin:10px 0 0;min-height:1.45em;font-size:18px}
+.sugerencias{display:grid;gap:8px;margin-top:2px}
+.sug{text-align:left;background:#fff;border:2px solid var(--linea);border-radius:14px;padding:13px 18px;
+  font-size:20px;font-weight:600;cursor:pointer}
+.sug:hover,.sug:focus-visible{border-color:var(--marca)}
+.sug mark{background:var(--marca-suave);color:inherit;border-radius:4px}
+.empuja{flex:1;min-height:24px}
+.abajo{position:sticky;bottom:0;padding:14px 0 2px;background:linear-gradient(rgba(246,245,241,0),var(--fondo) 22%)}
+.letra-chica{font-size:16px;color:var(--tinta-2);text-align:center;margin:14px 0 0}
+.letra-chica a{color:inherit}
+
+/* Bienvenida */
+.sello{width:84px;height:84px;border-radius:26px;background:var(--marca);display:grid;place-items:center;color:#fff;
+  margin:28px 0 26px;box-shadow:0 14px 30px -12px var(--marca)}
+.sello svg{width:44px;height:44px}
+.invitan{font-size:20px;color:var(--tinta-2);margin:0 0 6px}
+.invitan b{color:var(--tinta)}
+.titulo-red{font-size:40px;line-height:1.05;font-weight:850;letter-spacing:-.03em;margin:0 0 14px;color:var(--marca-osc)}
+.lema{font-size:21px;margin:0 0 28px}
+.puntos{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.puntos li{display:flex;gap:14px;align-items:center}
+.ic{width:46px;height:46px;border-radius:14px;background:var(--marca-suave);color:var(--marca);display:grid;place-items:center;flex:none}
+.ic svg{width:24px;height:24px}
+
+/* Confirmar */
+.resumen{background:#fff;border-radius:22px;box-shadow:var(--sombra);padding:4px 20px;margin-bottom:18px}
+.fila{display:flex;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid var(--linea)}
+.fila:last-child{border:0}
+.eti{font-size:15px;color:var(--tinta-2);font-weight:600}
+.val{font-size:21px;font-weight:700;word-break:break-word}
+.cambiar{margin-left:auto;background:none;border:0;color:var(--marca);font-weight:700;font-size:17px;padding:10px 0 10px 12px;cursor:pointer;flex:none}
+.acepto{display:flex;gap:16px;align-items:flex-start;background:#fff;border:2px solid var(--linea);border-radius:18px;
+  padding:18px;cursor:pointer;font-size:18px;transition:border-color .2s,background .2s}
+.acepto input{appearance:none;-webkit-appearance:none;width:36px;height:36px;border:2.5px solid #a8a29e;border-radius:10px;
+  flex:none;margin:0;display:grid;place-items:center;background:#fff;cursor:pointer}
+.acepto input:checked{background:var(--marca);border-color:var(--marca)}
+.acepto input:checked::after{content:"";width:10px;height:19px;border:solid #fff;border-width:0 4px 4px 0;transform:translate(0,-2px) rotate(45deg)}
+.acepto.marcado{border-color:var(--marca);background:var(--marca-suave)}
+.acepto.mal{border-color:var(--rojo)}
+.nota-pasa{display:flex;gap:10px;align-items:center;background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:12px 14px;font-size:17px;margin-bottom:12px}
+
+/* Éxito */
+.centro{text-align:center}
+.check{width:128px;height:128px;margin:44px auto 26px;display:block}
+.check circle{fill:var(--marca-suave)}
+.check path{fill:none;stroke:var(--marca);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:60;stroke-dashoffset:60;animation:traza .5s .25s ease forwards}
+@keyframes traza{to{stroke-dashoffset:0}}
+.check{animation:crece .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes crece{from{transform:scale(.4);opacity:0}}
+.confeti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}
+.confeti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:cae linear forwards}
+@keyframes cae{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+.tarjeta{background:#fff;border-radius:24px;box-shadow:var(--sombra);padding:24px}
+.tarjeta h2{margin:0 0 6px;font-size:24px;letter-spacing:-.01em}
+.tarjeta p{margin:0 0 18px;color:var(--tinta-2)}
+
+/* Panel de pareja */
+.marca-chica{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--marca);text-transform:uppercase;letter-spacing:.06em;margin:0}
+.marca-chica::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--marca)}
+.icono-btn{background:#fff;border:2px solid var(--linea);border-radius:14px;min-height:48px;padding:8px 14px;display:flex;align-items:center;gap:8px;
+  font-size:16px;font-weight:700;cursor:pointer}
+.icono-btn svg{width:20px;height:20px}
+.gira svg{animation:girar .8s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+.saludo{font-size:19px;color:var(--tinta-2);margin:14px 0 0}
+.nombre-pareja{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:0 0 18px;line-height:1.12}
+.anillo{position:relative;width:230px;height:230px;margin:2px auto 14px}
+.anillo svg{width:100%;height:100%;transform:rotate(-90deg)}
+.anillo .pista{fill:none;stroke:var(--pista);stroke-width:11}
+.anillo .avance{fill:none;stroke:var(--marca);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset 1.1s cubic-bezier(.3,.8,.3,1)}
+.anillo .num{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.anillo .num b{font-size:62px;line-height:1;font-weight:850;letter-spacing:-.04em}
+.anillo .num span{font-size:19px;color:var(--tinta-2);font-weight:600}
+.estado{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:18px;padding:9px 16px;border-radius:99px;width:fit-content;margin:0 auto 10px}
+.estado::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.aldia,.meta{background:var(--ok-f);color:var(--ok-t)}
+.casi{background:var(--casi-f);color:var(--casi-t)}
+.atras-e{background:var(--atras-f);color:var(--atras-t)}
+.falta{text-align:center;color:var(--tinta-2);margin:0;font-size:18px}
+.falta b{color:var(--tinta)}
+.cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 20px}
+.cifra{background:#fff;border-radius:18px;padding:14px 6px;text-align:center;box-shadow:var(--sombra)}
+.cifra b{display:block;font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.02em}
+.cifra span{font-size:15px;color:var(--tinta-2);font-weight:600;line-height:1.2;display:block}
+.acciones{display:grid;gap:12px;margin-bottom:8px}
+.dos-btn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dos-btn .btn{flex-direction:column;gap:6px;font-size:18px;min-height:96px;padding:14px 10px}
+.subtitulo{font-size:22px;font-weight:800;margin:22px 0 12px;letter-spacing:-.01em}
+.lista{background:#fff;border-radius:22px;box-shadow:var(--sombra);padding:2px 18px;margin:0 0 20px;list-style:none}
+.lista li{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--linea)}
+.lista li:last-child{border:0}
+.inicial{width:46px;height:46px;border-radius:50%;background:var(--marca-suave);color:var(--marca);display:grid;place-items:center;font-weight:800;flex:none}
+.lista .quien{font-weight:700;display:block}
+.lista .donde{font-size:16px;color:var(--tinta-2)}
+.lista .cuando{margin-left:auto;font-size:15px;color:var(--tinta-2);font-weight:600;flex:none}
+.vacio{text-align:center;color:var(--tinta-2);padding:22px 8px !important;display:block !important}
+.consejo{background:#fffbeb;border:1px solid #fde68a;border-radius:18px;padding:16px 18px;font-size:17px;margin-bottom:12px;display:flex;gap:12px;align-items:flex-start}
+.consejo.gris{background:#fff;border-color:var(--linea)}
+.consejo p{margin:0;flex:1}
+.consejo .x{background:none;border:0;font-size:24px;line-height:1;color:var(--tinta-2);cursor:pointer;padding:0 4px}
+
+/* Cargando y mensajes */
+.cargando{flex:1;display:grid;place-content:center;justify-items:center;gap:16px;color:var(--tinta-2)}
+.girador{width:46px;height:46px;border:5px solid var(--pista);border-top-color:var(--marca);border-radius:50%;animation:girar .8s linear infinite}
+.btn .girador{width:24px;height:24px;border-width:3px;border-color:rgba(255,255,255,.35);border-top-color:#fff}
+.emoji{font-size:64px;margin:56px 0 14px;text-align:center}
+
+/* QR a pantalla completa */
+#capa{position:fixed;inset:0;background:#fff;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;padding:24px 24px calc(24px + env(safe-area-inset-bottom));text-align:center;animation:entra .25s}
+.qr-titulo{font-size:24px;font-weight:800;max-width:420px;margin:0;line-height:1.2}
+.qr{width:min(80vw,58vh,420px);aspect-ratio:1}
+.qr svg{width:100%;height:100%}
+.qr-sub{color:var(--tinta-2);margin:0;font-size:17px;max-width:400px}
+#capa .btn{max-width:360px}
+
+#aviso-flotante{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--tinta);color:#fff;
+  padding:14px 22px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+#aviso-flotante.ver{opacity:1;transform:translate(-50%,0)}
+.demo{background:#1c1917;color:#fafaf9;font-size:15px;text-align:center;padding:9px 14px;line-height:1.35}
+.demo a{color:#fde68a;font-weight:700}
+
+/* Inicio en modo de prueba */
+.opcion{display:flex;gap:16px;align-items:center;background:#fff;border:2px solid transparent;border-radius:22px;box-shadow:var(--sombra);
+  padding:18px;text-decoration:none;color:inherit;margin-bottom:12px;transition:border-color .2s}
+.opcion:hover{border-color:var(--marca)}
+.opcion b{display:block;font-size:21px}
+.opcion span{color:var(--tinta-2);font-size:17px}
+.opcion .flecha{margin-left:auto;color:var(--marca);font-size:28px;font-weight:700}
+
+/* ---------- Tablero general ---------- */
+.tablero{max-width:1120px;margin:0 auto;padding:26px 24px 56px;animation:entra .35s both}
+.tab-cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:20px}
+.tab-cab h1{margin:4px 0 0;font-size:34px;letter-spacing:-.02em;line-height:1.1}
+.tab-cab p{margin:4px 0 0;color:var(--tinta-2);font-size:16px}
+.heroe{padding:28px}
+.heroe .fila-num{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+.heroe .grande{font-size:68px;font-weight:850;letter-spacing:-.04em;line-height:1}
+.heroe .de{font-size:22px;color:var(--tinta-2);font-weight:600}
+.heroe .frase{margin:10px 0 0;font-size:20px}
+.barra{position:relative;height:22px;background:var(--pista);border-radius:99px;margin:22px 0 10px}
+.barra>i{position:absolute;left:0;top:0;bottom:0;background:var(--marca);border-radius:99px;transition:width 1s ease}
+.barra>em{position:absolute;top:-7px;bottom:-7px;width:3px;margin-left:-1.5px;background:var(--tinta);border-radius:2px}
+.leyenda{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:15px;color:var(--tinta-2)}
+.leyenda .marcador{display:inline-block;width:3px;height:14px;background:var(--tinta);vertical-align:-2px;margin-right:6px;border-radius:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0}
+.kpi{background:#fff;border-radius:20px;box-shadow:var(--sombra);padding:18px 20px}
+.kpi span{font-size:15px;color:var(--tinta-2);font-weight:600;display:block}
+.kpi b{font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1.15;display:block}
+.kpi small{font-size:14px;color:var(--tinta-2)}
+.rejilla{display:grid;grid-template-columns:1.65fr 1fr;gap:16px;align-items:start}
+.rejilla>.tarjeta{padding:22px}
+.tarjeta h2.chico{font-size:20px;margin:0 0 4px}
+.tarjeta .sub{font-size:15px;margin:0 0 14px}
+.grafica svg{width:100%;height:190px;display:block}
+.grafica rect{fill:var(--marca);opacity:.85}
+.grafica rect.hoy{opacity:1;fill:var(--marca-osc)}
+.grafica text{font-size:12px;fill:var(--tinta-2)}
+.ejes{display:flex;justify-content:space-between;font-size:14px;color:var(--tinta-2);margin-top:6px}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.chip-f{border:2px solid var(--linea);background:#fff;border-radius:99px;padding:8px 16px;font-size:16px;font-weight:700;cursor:pointer;min-height:44px}
+.chip-f[aria-pressed="true"]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+.p-fila{display:grid;grid-template-columns:30px minmax(150px,1.2fr) 2fr 92px 128px;grid-template-areas:"pos nom bar num est";
+  align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--linea);font-size:17px}
+.p-fila:last-child{border:0}
+.p-pos{grid-area:pos;color:var(--tinta-2);font-weight:700;font-size:15px}
+.p-nom{grid-area:nom;font-weight:700;line-height:1.25}
+.p-nom small{display:block;font-weight:500;color:var(--tinta-2);font-size:14px}
+.p-bar{grid-area:bar;position:relative;height:12px;background:var(--pista);border-radius:99px}
+.p-bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--marca)}
+.p-bar>em{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--tinta);opacity:.7}
+.p-num{grid-area:num;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.p-num small{color:var(--tinta-2);font-weight:500}
+.p-est{grid-area:est;justify-self:end;font-size:14px;font-weight:700;padding:6px 11px;border-radius:99px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.p-est::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.col-fila{display:grid;grid-template-columns:minmax(110px,1fr) 1.3fr 52px;align-items:center;gap:12px;padding:8px 0;font-size:16px}
+.col-fila .p-bar{height:10px;grid-area:auto}
+.col-fila b{text-align:right;font-variant-numeric:tabular-nums}
+.pie{margin-top:22px;color:var(--tinta-2);font-size:15px;text-align:center}
+@media (max-width:860px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .rejilla{grid-template-columns:1fr}
+  .heroe .grande{font-size:56px}
+}
+@media (max-width:640px){
+  .tablero{padding:18px 16px 48px}
+  .p-fila{grid-template-columns:24px 1fr auto;grid-template-areas:"pos nom est" ". bar bar" ". num num";gap:8px 10px}
+  .p-num{text-align:left}
+  .kpi b{font-size:30px}
+}
+</style>
+</head>
+<body>
+<div id="banda-demo" class="demo" hidden></div>
+<main id="app"></main>
+<div id="capa" role="dialog" aria-modal="true" hidden></div>
+<div id="aviso-flotante" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+"use strict";
+
+// ====================================================================
+//  1. PREPARACIÓN
+// ====================================================================
+var C = window.CONFIG || {};
+var DEMO = !C.URL_SERVIDOR;            // sin liga de Google = modo de prueba
+var HOY_DEMO = "2027-02-12";           // en modo de prueba hacemos como si fuera esta fecha
+var app = document.getElementById("app");
+var q = new URLSearchParams(location.search);
+var BASE = location.origin + location.pathname;
+
+function $(s, r) { return (r || document).querySelector(s); }
+function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function miles(n) { return Number(n || 0).toLocaleString("es-MX"); }
+function sinAcentos(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+function soloDigitos(s) { return String(s || "").replace(/\D/g, ""); }
+function celular10(s) {
+  var d = soloDigitos(s);
+  if (d.length === 13 && d.indexOf("521") === 0) d = d.slice(3);
+  if (d.length === 12 && d.indexOf("52") === 0) d = d.slice(2);
+  return d;
+}
+function celularBonito(s) { var d = soloDigitos(s).slice(0, 10); return [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join(" "); }
+var MINUSCULAS = { de: 1, del: 1, la: 1, las: 1, los: 1, y: 1 };
+function nombreBonito(s) {
+  return String(s).trim().replace(/\s+/g, " ").toLowerCase().split(" ").map(function (p, k) {
+    return k > 0 && MINUSCULAS[p] ? p : p.charAt(0).toUpperCase() + p.slice(1);
+  }).join(" ");
+}
+function primerNombre(s) { return String(s).trim().split(/\s+/)[0] || ""; }
+function plural(nombre) { return /\sy\s/i.test(nombre); }   // "Juan y María" = son dos
+
+// Colores de la campaña
+function rgb(h) { h = h.replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); return [0, 2, 4].map(function (k) { return parseInt(h.substr(k, 2), 16); }); }
+function mezclar(a, b, t) { var x = rgb(a), y = rgb(b); return "#" + x.map(function (v, k) { return Math.round(v + (y[k] - v) * t).toString(16).padStart(2, "0"); }).join(""); }
+if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(C.COLOR || "")) {
+  var raiz = document.documentElement.style;
+  raiz.setProperty("--marca", C.COLOR);
+  raiz.setProperty("--marca-osc", mezclar(C.COLOR, "#000000", 0.3));
+  raiz.setProperty("--marca-suave", mezclar(C.COLOR, "#ffffff", 0.88));
+  $('meta[name="theme-color"]').content = C.COLOR;
+}
+document.title = C.NOMBRE_RED || "Red de amigos";
+
+// Fechas
+var DIA = 864e5;
+var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+var MESES_L = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+function aFecha(iso) { var p = iso.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function aISO(f) { return f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0") + "-" + String(f.getDate()).padStart(2, "0"); }
+function difDias(a, b) { return Math.round((aFecha(b) - aFecha(a)) / DIA); }
+function sumarDias(iso, n) { var f = aFecha(iso); f.setDate(f.getDate() + n); return aISO(f); }
+function hoyISO() { return DEMO ? HOY_DEMO : aISO(new Date()); }
+function fechaLarga(iso) { var f = aFecha(iso); return f.getDate() + " de " + MESES_L[f.getMonth()]; }
+function fechaCorta(iso) {
+  var d = difDias(iso, hoyISO());
+  if (d === 0) return "Hoy";
+  if (d === 1) return "Ayer";
+  var f = aFecha(iso); return f.getDate() + " " + MESES[f.getMonth()];
+}
+
+// ¿Vamos bien? Compara lo logrado contra lo que "deberíamos llevar" a esta fecha.
+function ritmo(total, meta, hoy) {
+  var totalDias = difDias(C.FECHA_INICIO, C.FECHA_LIMITE) + 1;
+  // los días que ya terminaron (hoy todavía no cuenta, porque el día no ha acabado)
+  var pasados = Math.min(totalDias, Math.max(0, difDias(C.FECHA_INICIO, hoy)));
+  var restantes = Math.max(0, totalDias - pasados);
+  var esperado = Math.round(meta * pasados / totalDias);
+  var faltan = Math.max(0, meta - total);
+  var porDia = restantes ? faltan / restantes : faltan;
+  var estado = total >= meta ? "meta" : total >= esperado ? "aldia" : total >= esperado * 0.8 ? "casi" : "atras";
+  return {
+    esperado: esperado, faltan: faltan, restantes: restantes, porDia: porDia, estado: estado,
+    porSemana: Math.min(faltan, Math.ceil(porDia * 7)), atrasoDe: Math.max(0, esperado - total)
+  };
+}
+
+// Íconos (dibujos sencillos)
+var I = {
+  atras: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.2 1.2Z"/></svg>',
+  qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3"/></svg>',
+  mas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7M19 8v6M16 11h6"/></svg>',
+  gente: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><circle cx="17" cy="8.5" r="2.8"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M15.5 14.2c3.3-.6 6 1.9 6 5.3"/></svg>',
+  reloj: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  lapiz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+  candado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
+  refrescar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
+  liga: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>'
+};
+
+// ====================================================================
+//  2. CONEXIÓN CON LA HOJA DE GOOGLE (o datos de prueba)
+// ====================================================================
+function pedir(datos) {
+  return fetch(C.URL_SERVIDOR + "?" + new URLSearchParams(datos), { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); });
+}
+var api = DEMO ? crearDemo() : {
+  pareja: function (i) { return pedir({ accion: "pareja", i: i }); },
+  panel: function (p) { return pedir({ accion: "panel", p: p }); },
+  admin: function (clave) { return pedir({ accion: "admin", clave: clave }); },
+  registrar: function (d) {
+    // "text/plain" para que Google lo acepte sin pasos extra
+    return fetch(C.URL_SERVIDOR, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(d) })
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); });
+  }
+};
+
+// ====================================================================
+//  3. PIEZAS QUE SE REPITEN
+// ====================================================================
+function pintar(html, clase) {
+  app.innerHTML = '<section class="' + (clase || "pantalla") + '">' + html + "</section>";
+  window.scrollTo(0, 0);
+  return app.firstElementChild;
+}
+function cargando(texto) { pintar('<div class="cargando"><span class="girador"></span><p>' + (texto || "Un momento…") + "</p></div>"); }
+function mensaje(emoji, titulo, texto, extra) {
+  pintar('<div class="emoji">' + emoji + '</div><h1 class="pregunta centro">' + titulo + '</h1><p class="lema centro">' + texto + "</p>" +
+    '<div class="empuja"></div>' + (extra || ""));
+}
+function sinInternet(reintentar) {
+  mensaje("📶", "No hay conexión", "Revisa que tengas internet y vuelve a intentarlo.",
+    '<div class="abajo"><button class="btn btn-marca" id="reintentar">Intentar otra vez</button></div>');
+  $("#reintentar").onclick = reintentar;
+}
+var temporizadorAviso;
+function avisar(texto) {
+  var a = $("#aviso-flotante");
+  a.textContent = texto; a.classList.add("ver");
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(function () { a.classList.remove("ver"); }, 2600);
+}
+function ligaInvitacion(i) { return BASE + "?i=" + encodeURIComponent(i); }
+function abrirWhatsApp(i) {
+  var texto = (C.MENSAJE_WHATSAPP || "{liga}").replace("{liga}", ligaInvitacion(i));
+  window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank");
+}
+function copiar(texto) {
+  (navigator.clipboard ? navigator.clipboard.writeText(texto) : Promise.reject())
+    .then(function () { avisar("Liga copiada ✓"); })
+    .catch(function () { window.prompt("Copia esta liga:", texto); });
+}
+function sacudir(el) { el.classList.remove("tiembla"); void el.offsetWidth; el.classList.add("tiembla"); }
+function confeti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var caja = document.createElement("div"); caja.className = "confeti";
+  var colores = [getComputedStyle(document.documentElement).getPropertyValue("--marca"), "#f59e0b", "#ef4444", "#3b82f6", "#10b981"];
+  for (var k = 0; k < 36; k++) {
+    var p = document.createElement("i");
+    p.style.left = Math.random() * 100 + "%";
+    p.style.background = colores[k % colores.length];
+    p.style.animationDuration = 1.8 + Math.random() * 1.6 + "s";
+    p.style.animationDelay = Math.random() * 0.5 + "s";
+    p.style.transform = "rotate(" + Math.random() * 360 + "deg)";
+    caja.appendChild(p);
+  }
+  document.body.appendChild(caja);
+  setTimeout(function () { caja.remove(); }, 4200);
+}
+
+// Código QR a pantalla completa (para invitar en persona)
+function dibujarQR(texto) {
+  if (!window.qrcode) return '<p class="qr-sub">No se pudo crear el código. Revisa tu internet.</p>';
+  var qr = window.qrcode(0, "M"); qr.addData(texto); qr.make();
+  var n = qr.getModuleCount(), m = 3, d = "";
+  for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) d += "M" + (c + m) + "," + (r + m) + "h1v1h-1z";
+  return '<svg viewBox="0 0 ' + (n + 2 * m) + " " + (n + 2 * m) + '" shape-rendering="crispEdges" role="img" aria-label="Código QR de la invitación">' +
+    '<rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+}
+function mostrarQR(i, nombre) {
+  var capa = $("#capa");
+  capa.innerHTML = '<p class="qr-titulo">Pídele a la persona que apunte la cámara de su celular aquí</p>' +
+    '<div class="qr">' + dibujarQR(ligaInvitacion(i)) + "</div>" +
+    '<p class="qr-sub">Se abrirá la invitación de <b>' + esc(nombre) + "</b>. Si no la lee, sube el brillo de tu pantalla.</p>" +
+    '<button class="btn btn-claro" id="cerrar-qr">Cerrar</button>';
+  capa.hidden = false;
+  $("#cerrar-qr").onclick = cerrarQR;
+  $("#cerrar-qr").focus();
+}
+function cerrarQR() { $("#capa").hidden = true; }
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") cerrarQR(); });
+
+// ====================================================================
+//  4. LA INVITACIÓN  (lo que ve un amigo al abrir la liga)
+// ====================================================================
+var PASOS = [
+  { campo: "nombre", pregunta: "¿Cómo te llamas?", preguntaOtro: "¿Cómo se llama la persona?",
+    ayuda: "Escribe tu nombre y apellidos.", ayudaOtro: "Nombre y apellidos.",
+    attrs: 'type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Ej. Ana López Ruiz"',
+    validar: function (v) { v = v.trim(); return v.split(/\s+/).length >= 2 && v.length >= 5 ? "" : "Escribe el nombre y al menos un apellido."; } },
+  { campo: "celular", pregunta: "¿Cuál es tu celular?", preguntaOtro: "¿Cuál es su celular?",
+    ayuda: "Son 10 números. Es para mantenernos en contacto.", ayudaOtro: "Son 10 números.",
+    attrs: 'type="tel" inputmode="numeric" autocomplete="tel-national" enterkeyhint="next" placeholder="662 123 4567"',
+    validar: function (v) { return celular10(v).length === 10 ? "" : "Revisa el número: deben ser 10 números."; } },
+  { campo: "colonia", pregunta: "¿En qué colonia vives?", preguntaOtro: "¿En qué colonia vive?",
+    ayuda: "Escribe las primeras letras y toca tu colonia.", ayudaOtro: "Escribe las primeras letras y toca la colonia.",
+    attrs: 'type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Ej. San Benito"',
+    validar: function (v) { return v.trim().length >= 3 ? "" : "Escribe el nombre de la colonia."; } }
+];
+var TOTAL_PASOS = PASOS.length + 1;
+
+function vistaInvitacion(i, op) {
+  op = op || {};
+  cargando();
+  api.pareja(i).then(function (info) {
+    if (!info.ok) return mensaje("🔗", "Esta liga no está completa", "Pídele a quien te invitó que te la vuelva a mandar.");
+    var f = { i: i, quienes: info.nombre, nombre: "", celular: "", colonia: "", acepto: false, op: op };
+    op.enPersona ? paso(f, 0) : bienvenida(f);
+  }).catch(function () { sinInternet(function () { vistaInvitacion(i, op); }); });
+}
+
+function bienvenida(f) {
+  pintar(
+    '<div class="sello">' + I.gente + "</div>" +
+    '<p class="invitan"><b>' + esc(f.quienes) + "</b> " + (plural(f.quienes) ? "te invitan" : "te invita") + " a sumarte a</p>" +
+    '<h1 class="titulo-red">' + esc(C.NOMBRE_RED) + "</h1>" +
+    '<p class="lema">' + esc(C.LEMA) + "</p>" +
+    '<ul class="puntos">' +
+      '<li><span class="ic">' + I.reloj + "</span>Toma menos de 1 minuto</li>" +
+      '<li><span class="ic">' + I.lapiz + "</span>Solo tu nombre, celular y colonia</li>" +
+      '<li><span class="ic">' + I.candado + "</span>Tus datos están protegidos</li>" +
+    "</ul>" +
+    '<div class="empuja"></div>' +
+    '<div class="abajo"><button class="btn btn-marca" id="empezar">Quiero sumarme</button>' +
+    '<p class="letra-chica">Puedes leer el <a href="aviso-privacidad.html" target="_blank">aviso de privacidad</a>.</p></div>'
+  );
+  $("#empezar").onclick = function () { paso(f, 0); };
+}
+
+function encabezadoPaso(k) {
+  return '<div class="barra-arriba"><button class="atras" id="atras">' + I.atras + "Atrás</button>" +
+    '<span class="paso-de">Paso ' + (k + 1) + " de " + TOTAL_PASOS + "</span></div>" +
+    '<div class="progreso" aria-hidden="true"><i style="width:' + (k / TOTAL_PASOS * 100) + '%"></i></div>';
+}
+function animarProgreso(k) {
+  var barra = $(".progreso>i");
+  requestAnimationFrame(function () { requestAnimationFrame(function () { barra.style.width = ((k + 1) / TOTAL_PASOS * 100) + "%"; }); });
+}
+
+function paso(f, k) {
+  var P = PASOS[k], otro = f.op.enPersona;
+  pintar(
+    encabezadoPaso(k) +
+    '<h1 class="pregunta"><label for="campo">' + (otro ? P.preguntaOtro : P.pregunta) + "</label></h1>" +
+    '<p class="ayuda" id="ayuda">' + (otro ? P.ayudaOtro : P.ayuda) + "</p>" +
+    '<input class="campo" id="campo" ' + P.attrs + ' aria-describedby="ayuda error" value="' + esc(f[P.campo]) + '">' +
+    '<p class="error" id="error" role="alert"></p>' +
+    (P.campo === "colonia" ? '<div class="sugerencias" id="sug"></div><button class="enlace" id="nose">Prefiero no decirla</button>' : "") +
+    '<div class="empuja"></div>' +
+    '<div class="abajo"><button class="btn btn-marca" id="sig">Siguiente</button></div>'
+  );
+  animarProgreso(k);
+  var campo = $("#campo"), error = $("#error");
+
+  if (P.campo === "celular") {
+    campo.addEventListener("input", function () { campo.value = celularBonito(celular10(campo.value).slice(0, 10)); });
+  }
+  if (P.campo === "colonia") {
+    var sug = $("#sug");
+    var lista = (C.COLONIAS || []).slice();
+    var mostrar = function () {
+      var t = sinAcentos(campo.value.trim());
+      if (t.length < 2) { sug.innerHTML = ""; return; }
+      var encontradas = lista.filter(function (c) { return sinAcentos(c).indexOf(t) === 0; })
+        .concat(lista.filter(function (c) { var s = sinAcentos(c); return s.indexOf(t) > 0; }))
+        .slice(0, 4);
+      sug.innerHTML = encontradas.map(function (c) { return '<button class="sug" type="button">' + esc(c) + "</button>"; }).join("");
+      $$(".sug", sug).forEach(function (b) { b.onclick = function () { campo.value = b.textContent; f.colonia = b.textContent; confirmar(f); }; });
+    };
+    campo.addEventListener("input", mostrar);
+    mostrar();
+    $("#nose").onclick = function () { f.colonia = "Prefirió no decir"; confirmar(f); };
+  }
+  campo.addEventListener("input", function () { campo.classList.remove("mal"); error.textContent = ""; });
+  campo.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); siguiente(); } });
+
+  function siguiente() {
+    var problema = P.validar(campo.value);
+    if (problema) { error.textContent = problema; campo.classList.add("mal"); sacudir(campo); campo.focus(); return; }
+    var v = campo.value.trim();
+    f[P.campo] = P.campo === "celular" ? celular10(v) : P.campo === "nombre" ? nombreBonito(v) : v;
+    k + 1 < PASOS.length ? paso(f, k + 1) : confirmar(f);
+  }
+  $("#sig").onclick = siguiente;
+  $("#atras").onclick = function () {
+    if (k > 0) return paso(f, k - 1);
+    if (otro) return vistaPanel(f.op.panel);
+    bienvenida(f);
+  };
+  setTimeout(function () { campo.focus(); }, 80);
+}
+
+function confirmar(f) {
+  var k = PASOS.length, otro = f.op.enPersona;
+  pintar(
+    encabezadoPaso(k) +
+    '<h1 class="pregunta">¿Está todo bien?</h1>' +
+    '<p class="ayuda">Revisa los datos antes de enviarlos.</p>' +
+    '<div class="resumen">' +
+      filaResumen("Nombre", f.nombre, 0) + filaResumen("Celular", celularBonito(f.celular), 1) + filaResumen("Colonia", f.colonia, 2) +
+    "</div>" +
+    (otro ? '<div class="nota-pasa">👉 Pásale el celular a la persona para que lea y marque la casilla.</div>' : "") +
+    '<label class="acepto' + (f.acepto ? " marcado" : "") + '" id="caja-acepto"><input type="checkbox" id="acepto"' + (f.acepto ? " checked" : "") + ">" +
+      "<span>Acepto que " + esc(C.RESPONSABLE_DATOS) + ' me contacte por WhatsApp o llamada. Leí el <a href="aviso-privacidad.html" target="_blank">aviso de privacidad</a>.</span></label>' +
+    '<p class="error" id="error" role="alert"></p>' +
+    '<input type="text" id="sitio" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">' +
+    '<div class="empuja"></div>' +
+    '<div class="abajo"><button class="btn btn-marca" id="enviar">Sumarme a la red</button></div>'
+  );
+  animarProgreso(k);
+  var caja = $("#caja-acepto"), check = $("#acepto"), error = $("#error"), boton = $("#enviar");
+  check.onchange = function () { f.acepto = check.checked; caja.classList.toggle("marcado", check.checked); caja.classList.remove("mal"); error.textContent = ""; };
+  $$(".cambiar").forEach(function (b) { b.onclick = function () { paso(f, Number(b.dataset.paso)); }; });
+  $("#atras").onclick = function () { paso(f, k - 1); };
+  if (otro) boton.textContent = "Registrar a esta persona";
+
+  boton.onclick = function () {
+    if (!f.acepto) { error.textContent = "Para continuar, marca la casilla de arriba."; caja.classList.add("mal"); sacudir(caja); return; }
+    boton.disabled = true;
+    boton.innerHTML = '<span class="girador"></span> Enviando…';
+    api.registrar({ i: f.i, nombre: f.nombre, celular: f.celular, colonia: f.colonia, acepto: true, sitio: $("#sitio").value })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.error || "error");
+        exito(f, r.duplicado);
+      })
+      .catch(function () {
+        boton.disabled = false;
+        boton.textContent = otro ? "Registrar a esta persona" : "Sumarme a la red";
+        error.textContent = "No se pudo enviar. Revisa que tengas internet y vuelve a tocar el botón.";
+      });
+  };
+}
+function filaResumen(etiqueta, valor, k) {
+  return '<div class="fila"><div><div class="eti">' + etiqueta + '</div><div class="val">' + esc(valor) + "</div></div>" +
+    '<button class="cambiar" data-paso="' + k + '" aria-label="Cambiar ' + etiqueta.toLowerCase() + '">Cambiar</button></div>';
+}
+
+function exito(f, duplicado) {
+  var otro = f.op.enPersona, nombre = primerNombre(f.nombre);
+  var titulo = duplicado ? (otro ? nombre + " ya estaba en la red" : "¡Ya estabas en la red!") : (otro ? "¡" + nombre + " ya es parte de la red!" : "¡Listo, " + nombre + "!");
+  var texto = duplicado ? "Ese celular ya estaba registrado, así que no se contó dos veces." :
+    otro ? "Su registro ya cuenta para ustedes." : "Ya eres parte de <b>" + esc(C.NOMBRE_RED) + "</b>. Gracias por sumarte.";
+  pintar(
+    '<svg class="check" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><path d="M30 52l13 13 27-29"/></svg>' +
+    '<h1 class="pregunta centro">' + esc(titulo) + "</h1>" +
+    '<p class="lema centro">' + texto + "</p>" +
+    '<div class="empuja"></div>' +
+    (otro
+      ? '<div class="acciones"><button class="btn btn-marca" id="otra">' + I.mas + "Registrar a otra persona</button>" +
+        '<button class="btn btn-claro" id="volver">Volver a nuestro panel</button></div>'
+      : '<div class="tarjeta"><h2>¿Conoces a alguien más?</h2><p>Mientras más seamos, mejor. Mándale la invitación a tus amigos y familia.</p>' +
+        '<button class="btn btn-wa" id="wa">' + I.wa + "Invitar por WhatsApp</button></div>")
+  );
+  if (!duplicado) confeti();
+  if (otro) {
+    $("#otra").onclick = function () { paso({ i: f.i, quienes: f.quienes, nombre: "", celular: "", colonia: "", acepto: false, op: f.op }, 0); };
+    $("#volver").onclick = function () { vistaPanel(f.op.panel); };
+  } else {
+    $("#wa").onclick = function () { abrirWhatsApp(f.i); };
+  }
+}
+
+// ====================================================================
+//  5. PANEL DE LA PAREJA  (cuánto llevan y cómo invitar)
+// ====================================================================
+var LLAVE_CONSEJO = "red-consejo-guardar";
+function vistaPanel(clave, silencioso) {
+  if (!silencioso) cargando();
+  api.panel(clave).then(function (d) {
+    if (!d.ok) return mensaje("🔗", "No encontramos este panel", "Revisa que la liga esté completa o pídela otra vez a la coordinación.");
+    pintarPanel(clave, d);
+  }).catch(function () {
+    if (silencioso) { avisar("No se pudo actualizar. Revisa tu internet."); quitarGiro(); return; }
+    sinInternet(function () { vistaPanel(clave); });
+  });
+}
+function quitarGiro() { var b = $("#actualizar"); if (b) b.classList.remove("gira"); }
+
+function pintarPanel(clave, d) {
+  var hoy = hoyISO(), r = ritmo(d.total, d.meta, hoy), dos = plural(d.nombre);
+  var pct = Math.min(1, d.total / d.meta), circ = 2 * Math.PI * 52;
+  var estados = {
+    meta: ["meta", "¡Llegaron a la meta!"],
+    aldia: ["aldia", dos ? "Van al día. ¡Muy bien!" : "Vas al día. ¡Muy bien!"],
+    casi: ["casi", (dos ? "Les faltan " : "Te faltan ") + r.atrasoDe + " para ir al día"],
+    atras: ["atras-e", (dos ? "Les faltan " : "Te faltan ") + r.atrasoDe + " para ir al día"]
+  };
+  var e = estados[r.estado];
+  var falta = r.estado === "meta"
+    ? "Cada persona más suma a la meta de toda la red."
+    : "Para llegar a <b>" + miles(d.meta) + "</b> el " + fechaLarga(C.FECHA_LIMITE) + ": unas <b>" + r.porSemana + " por semana</b>" +
+      (r.porDia >= 1 ? " (" + Math.ceil(r.porDia) + " al día)." : ".");
+  var recientes = (d.recientes || []).map(function (x) {
+    return '<li><span class="inicial">' + esc(x.nombre.charAt(0)) + '</span><span><span class="quien">' + esc(x.nombre) +
+      '</span><span class="donde">' + esc(x.colonia || "") + '</span></span><span class="cuando">' + fechaCorta(x.fecha) + "</span></li>";
+  }).join("") || '<li class="vacio">Todavía no se ha sumado nadie.<br>¡Manden su primera invitación!</li>';
+  var verConsejo = !localStorage.getItem(LLAVE_CONSEJO);
+
+  pintar(
+    '<div class="barra-arriba"><p class="marca-chica">' + esc(C.NOMBRE_RED) + "</p>" +
+      '<button class="icono-btn" id="actualizar" aria-label="Actualizar">' + I.refrescar + "Actualizar</button></div>" +
+    '<p class="saludo">Hola,</p><h1 class="nombre-pareja">' + esc(d.nombre) + "</h1>" +
+    '<div class="tarjeta">' +
+      '<div class="anillo" role="img" aria-label="' + d.total + " de " + d.meta + ' personas">' +
+        '<svg viewBox="0 0 120 120"><circle class="pista" cx="60" cy="60" r="52"/>' +
+        '<circle class="avance" cx="60" cy="60" r="52" stroke-dasharray="' + circ + '" stroke-dashoffset="' + circ + '"/></svg>' +
+        '<div class="num"><b>' + miles(d.total) + "</b><span>de " + miles(d.meta) + " personas</span></div></div>" +
+      '<div class="estado ' + e[0] + '">' + e[1] + "</div>" +
+      '<p class="falta">' + falta + "</p>" +
+    "</div>" +
+    '<div class="cifras">' +
+      '<div class="cifra"><b>' + d.hoy + "</b><span>Hoy</span></div>" +
+      '<div class="cifra"><b>' + d.semana + "</b><span>Últimos<br>7 días</span></div>" +
+      '<div class="cifra"><b>' + d.lugar + "°</b><span>Lugar de " + d.deParejas + "</span></div>" +
+    "</div>" +
+    '<div class="acciones">' +
+      '<button class="btn btn-wa" id="wa">' + I.wa + "Invitar por WhatsApp</button>" +
+      '<div class="dos-btn">' +
+        '<button class="btn btn-claro" id="qr">' + I.qr + "Mostrar código QR</button>" +
+        '<button class="btn btn-claro" id="aqui">' + I.mas + "Registrar a alguien aquí</button>" +
+      "</div>" +
+      '<button class="enlace" id="copiar" style="align-self:center">Copiar la liga de invitación</button>' +
+    "</div>" +
+    '<h2 class="subtitulo">Los últimos que se sumaron</h2><ul class="lista">' + recientes + "</ul>" +
+    (verConsejo ? '<div class="consejo" id="consejo"><span>📌</span><p><b>Guarden esta página</b> para encontrarla rápido: toquen los tres puntitos ⋮ del navegador y elijan <b>«Agregar a pantalla principal»</b>.</p><button class="x" id="cerrar-consejo" aria-label="Cerrar">×</button></div>' : "") +
+    '<div class="consejo gris"><span>🔒</span><p>Esta página es <b>solo para ustedes</b> porque muestra a quién han sumado. Para invitar, usen siempre el botón verde.</p></div>'
+  );
+  requestAnimationFrame(function () { requestAnimationFrame(function () { $(".avance").style.strokeDashoffset = circ * (1 - pct); }); });
+
+  $("#wa").onclick = function () { abrirWhatsApp(d.i); };
+  $("#qr").onclick = function () { mostrarQR(d.i, d.nombre); };
+  $("#aqui").onclick = function () { vistaInvitacion(d.i, { enPersona: true, panel: clave }); };
+  $("#copiar").onclick = function () { copiar(ligaInvitacion(d.i)); };
+  $("#actualizar").onclick = function () { this.classList.add("gira"); vistaPanel(clave, true); };
+  if (verConsejo) $("#cerrar-consejo").onclick = function () { localStorage.setItem(LLAVE_CONSEJO, "1"); $("#consejo").remove(); };
+}
+
+// Al regresar de WhatsApp, el panel se actualiza solo
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible" && q.get("p") && $("#actualizar")) vistaPanel(q.get("p"), true);
+});
+
+// ====================================================================
+//  6. TABLERO GENERAL  (para la candidata y la coordinación)
+// ====================================================================
+var ESTADOS_T = { meta: ["meta", "Meta lograda"], aldia: ["aldia", "Al día"], casi: ["casi", "Casi al día"], atras: ["atras-e", "Atrasada"] };
+
+function vistaTablero(clave) {
+  cargando("Cargando el tablero…");
+  api.admin(clave).then(function (d) {
+    if (!d.ok) return mensaje("🔒", "Esta liga no abre el tablero", "Revisa que la liga esté completa. La clave se cambia en la hoja de Google.");
+    pintarTablero(clave, d);
+  }).catch(function () { sinInternet(function () { vistaTablero(clave); }); });
+}
+
+function pintarTablero(clave, d) {
+  var hoy = hoyISO();
+  var parejas = d.parejas.map(function (p) {
+    var r = ritmo(p.total, C.META_PAREJA, hoy);
+    return { nombre: p.nombre, total: p.total, semana: p.semana, hoy: p.hoy, r: r, pct: p.total / C.META_PAREJA };
+  }).sort(function (a, b) { return b.total - a.total; });
+  var total = parejas.reduce(function (t, p) { return t + p.total; }, 0);
+  var deHoy = parejas.reduce(function (t, p) { return t + p.hoy; }, 0);
+  var semana = parejas.reduce(function (t, p) { return t + p.semana; }, 0);
+  var meta = C.META_TOTAL, r = ritmo(total, meta, hoy);
+  var esperadoPareja = ritmo(0, C.META_PAREJA, hoy).esperado;
+  var cuenta = { todas: parejas.length, atras: 0, casi: 0, aldia: 0 };
+  parejas.forEach(function (p) { if (p.r.estado === "atras") cuenta.atras++; else if (p.r.estado === "casi") cuenta.casi++; else cuenta.aldia++; });
+
+  var frase = total === 0 && r.esperado === 0 ? "<b>La red arranca hoy.</b> ¡A sumar a los primeros!"
+    : total === r.esperado ? "Vamos <b>justo al ritmo</b> para llegar el " + fechaLarga(C.FECHA_LIMITE) + "."
+    : total > r.esperado
+    ? "Vamos <b>adelantados por " + miles(total - r.esperado) + "</b> personas. ¡Excelente!"
+    : "Vamos <b>" + miles(r.esperado - total) + " atrás</b> del ritmo para llegar el " + fechaLarga(C.FECHA_LIMITE) + ".";
+
+  pintar(
+    '<div class="tab-cab"><div><p class="marca-chica">' + esc(C.NOMBRE_RED) + "</p><h1>Tablero general</h1>" +
+      "<p>Actualizado: " + fechaLarga(hoy) + ", " + new Date().toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" }) + "</p></div>" +
+      '<button class="icono-btn" id="actualizar">' + I.refrescar + "Actualizar</button></div>" +
+
+    '<div class="tarjeta heroe">' +
+      '<div class="fila-num"><span class="grande">' + miles(total) + '</span><span class="de">de ' + miles(meta) + " personas en la red</span></div>" +
+      '<p class="frase">' + frase + "</p>" +
+      '<div class="barra" role="img" aria-label="' + Math.round(total / meta * 100) + '% de la meta"><i style="width:' + Math.min(100, total / meta * 100) + '%"></i>' +
+        '<em style="left:' + Math.min(100, r.esperado / meta * 100) + '%"></em></div>' +
+      '<div class="leyenda"><span><b>' + Math.round(total / meta * 100) + "%</b> de la meta</span>" +
+        '<span><span class="marcador"></span>Hoy deberíamos llevar ' + miles(r.esperado) + "</span>" +
+        "<span>Meta: " + fechaLarga(C.FECHA_LIMITE) + "</span></div>" +
+    "</div>" +
+
+    '<div class="kpis">' +
+      kpi("Se sumaron hoy", miles(deHoy), "") +
+      kpi("Últimos 7 días", miles(semana), "") +
+      kpi("Faltan", miles(r.faltan), "quedan " + r.restantes + " días") +
+      kpi("Necesitamos por día", miles(Math.ceil(r.porDia)), "para llegar a la meta") +
+    "</div>" +
+
+    '<div class="rejilla">' +
+      '<div class="tarjeta"><h2 class="chico">Avance de las ' + parejas.length + " parejas</h2>" +
+        '<p class="sub">La rayita negra marca cuánto debería llevar cada pareja hoy (' + esperadoPareja + ").</p>" +
+        '<div class="filtros" role="group" aria-label="Filtrar parejas">' +
+          chipFiltro("todas", "Todas", cuenta.todas, true) + chipFiltro("atras", "Atrasadas", cuenta.atras) +
+          chipFiltro("casi", "Casi al día", cuenta.casi) + chipFiltro("aldia", "Al día", cuenta.aldia) +
+        '</div><div id="lista-parejas"></div></div>' +
+      "<div>" +
+        '<div class="tarjeta" style="margin-bottom:16px"><h2 class="chico">Personas que se sumaron cada día</h2><p class="sub">Últimos 30 días · récord: ' +
+          Math.max.apply(null, [0].concat(Object.keys(d.porDia || {}).map(function (k) { return d.porDia[k]; }))) + " en un día</p>" +
+          grafica(d.porDia || {}, hoy) + "</div>" +
+        '<div class="tarjeta"><h2 class="chico">Colonias con más personas</h2><p class="sub">Sirve para ver a qué colonias hace falta ir.</p>' +
+          colonias(d.colonias || []) + "</div>" +
+      "</div>" +
+    "</div>" +
+    '<p class="pie">🔒 Los nombres y celulares están solo en la hoja de Google (pestaña «Registros»). Este tablero muestra únicamente cantidades.</p>',
+    "tablero"
+  );
+
+  function pintarLista(filtro) {
+    var lista = parejas.filter(function (p) {
+      return filtro === "todas" || p.r.estado === filtro || (filtro === "aldia" && p.r.estado === "meta");
+    });
+    $("#lista-parejas").innerHTML = lista.map(function (p) {
+      var e = ESTADOS_T[p.r.estado];
+      return '<div class="p-fila"><span class="p-pos">' + (parejas.indexOf(p) + 1) + "</span>" +
+        '<span class="p-nom">' + esc(p.nombre) + "<small>" + p.semana + " en los últimos 7 días</small></span>" +
+        '<span class="p-bar"><i style="width:' + Math.min(100, p.pct * 100) + '%"></i><em style="left:' + Math.min(100, esperadoPareja / C.META_PAREJA * 100) + '%"></em></span>' +
+        '<span class="p-num">' + miles(p.total) + " <small>/ " + C.META_PAREJA + "</small></span>" +
+        '<span class="p-est ' + e[0] + '">' + e[1] + "</span></div>";
+    }).join("") || '<p class="sub" style="padding:16px 0">' + (parejas.length
+      ? "Ninguna pareja en este grupo. 👏"
+      : "Todavía no hay parejas. Escríbelas en la hoja de Google, pestaña «Parejas», y usa el menú «Red de amigos › 2. Crear ligas».") + "</p>";
+  }
+  pintarLista("todas");
+  $$(".chip-f").forEach(function (b) {
+    b.onclick = function () {
+      $$(".chip-f").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+      b.setAttribute("aria-pressed", "true");
+      pintarLista(b.dataset.filtro);
+    };
+  });
+  $("#actualizar").onclick = function () { vistaTablero(clave); };
+}
+function kpi(eti, valor, nota) { return '<div class="kpi"><span>' + eti + "</span><b>" + valor + "</b>" + (nota ? "<small>" + nota + "</small>" : "") + "</div>"; }
+function chipFiltro(id, texto, n, activo) {
+  return '<button class="chip-f" data-filtro="' + id + '" aria-pressed="' + (activo ? "true" : "false") + '">' + texto + " (" + n + ")</button>";
+}
+function grafica(porDia, hoy) {
+  var dias = [];
+  for (var k = 29; k >= 0; k--) dias.push(sumarDias(hoy, -k));
+  var vals = dias.map(function (d) { return porDia[d] || 0; });
+  var max = Math.max.apply(null, vals.concat([1]));
+  var W = 600, H = 190, ancho = W / dias.length;
+  var barras = vals.map(function (v, k) {
+    var h = Math.max(v ? 3 : 0, v / max * H);
+    return '<rect class="' + (k === vals.length - 1 ? "hoy" : "") + '" x="' + (k * ancho + 2) + '" y="' + (H - h) + '" width="' + (ancho - 4) + '" height="' + h + '" rx="3"><title>' +
+      fechaCorta(dias[k]) + ": " + v + "</title></rect>";
+  }).join("");
+  return '<div class="grafica"><svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="Personas por día">' +
+    barras + "</svg>" +
+    '<div class="ejes"><span>' + fechaCorta(dias[0]) + "</span><span>" + fechaCorta(dias[15]) + "</span><span>Hoy</span></div></div>";
+}
+function colonias(lista) {
+  if (!lista.length) return '<p class="sub">Todavía no hay datos.</p>';
+  var max = lista[0][1] || 1;
+  return lista.slice(0, 12).map(function (c) {
+    return '<div class="col-fila"><span>' + esc(c[0]) + '</span><span class="p-bar"><i style="width:' + (c[1] / max * 100) + '%"></i></span><b>' + miles(c[1]) + "</b></div>";
+  }).join("");
+}
+
+// ====================================================================
+//  7. PANTALLA INICIAL (sin liga)
+// ====================================================================
+function vistaInicio() {
+  if (!DEMO) {
+    return mensaje("💬", esc(C.NOMBRE_RED), "Para sumarte a la red, abre la liga que te mandaron por WhatsApp.");
+  }
+  pintar(
+    '<p class="marca-chica" style="margin-top:20px">Modo de prueba</p>' +
+    '<h1 class="titulo-red" style="margin-top:10px">' + esc(C.NOMBRE_RED) + "</h1>" +
+    '<p class="lema">Así funciona la red. Elige qué quieres ver:</p>' +
+    opcion("?i=demo", "📩", "La invitación", "Lo que ve un amigo al abrir la liga que le mandaron por WhatsApp.") +
+    opcion("?p=demo-panel", "📊", "El panel de una pareja", "Lo que ve cada pareja para saber cuánto lleva y para invitar.") +
+    opcion("?admin=demo", "🗺️", "El tablero general", "Para la candidata y la coordinación: el avance de las 50 parejas.") +
+    '<div class="empuja"></div>' +
+    '<button class="enlace" id="borrar-demo" style="align-self:center">Borrar los registros de prueba</button>'
+  );
+  $("#borrar-demo").onclick = function () { localStorage.removeItem("red-demo-registros"); avisar("Registros de prueba borrados"); };
+}
+function opcion(href, emoji, titulo, texto) {
+  return '<a class="opcion" href="' + href + '"><span class="ic" style="font-size:24px">' + emoji + "</span><span><b>" + titulo + "</b><span>" + texto + '</span></span><span class="flecha">›</span></a>';
+}
+
+// ====================================================================
+//  8. DATOS DE PRUEBA (solo cuando no hay liga de Google)
+// ====================================================================
+function crearDemo() {
+  var NOMBRES_PAREJAS = ["Juan y María López", "Roberto y Ana Valenzuela", "Carlos y Lupita Encinas", "Jesús y Carmen Durazo", "Francisco y Rosa Molina",
+    "Manuel y Patricia Romero", "Luis y Verónica Bustamante", "Jorge y Silvia Gastélum", "Alberto y Leticia Ochoa", "Ramón y Martha Corral",
+    "Héctor y Gaby Félix", "Sergio y Claudia Aguayo", "Fernando y Elena Morales", "Ricardo y Norma Salazar", "Javier y Laura Navarro",
+    "Arturo y Adriana Quiroz", "Miguel y Teresa Acuña", "José y Irma Robles", "Raúl y Beatriz Duarte", "Eduardo y Lorena Castro",
+    "Óscar y Mónica Ibarra", "Enrique y Yolanda Vázquez", "Alejandro y Alma Ruiz", "Pedro y Socorro Leyva", "Rafael y Diana Soto",
+    "Mario y Cecilia Moreno", "Antonio y Luz Elena Peralta", "Gerardo y Karla Bojórquez", "Armando y Rocío Esquer", "Daniel y Sandra Tapia",
+    "Guillermo y Gloria Coronado", "Víctor y Angélica Escalante", "Ernesto y Marisela Lugo", "Pablo y Susana Cota", "Rodolfo y Olga Montaño",
+    "Ignacio y Graciela Medina", "Gustavo y Alicia Bracamonte", "Adrián y Paty Grijalva", "Salvador y Esther Contreras", "Andrés y Mayra Gaxiola",
+    "Rubén y Lidia Fimbres", "Marco y Dulce Valdez", "Felipe y Josefina Mendívil", "Tomás y Reyna Urías", "Hugo y Elsa Arvizu",
+    "Joaquín y Liliana Siqueiros", "Agustín y Cristina Castillo", "Martín y Nora Villa", "Alfonso y Isabel Saldívar", "Gilberto y Rebeca Murrieta"];
+  var NOMBRES = ["Ana", "Luis", "Rosa", "Jorge", "Sofía", "Pedro", "Lucía", "Diego", "Paola", "Iván", "Brenda", "Saúl", "Karen", "Omar", "Elsa", "Raúl"];
+  var LETRAS = "MGRLSVCDNAEBPOT";
+  var COL = (C.COLONIAS || ["Centro"]).slice(0, 30);
+  var s = 20261210;
+  function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+
+  var dias = [];
+  for (var d = C.FECHA_INICIO; d <= HOY_DEMO; d = sumarDias(d, 1)) dias.push(d);
+  var totalDias = difDias(C.FECHA_INICIO, C.FECHA_LIMITE) + 1;
+  var parejas = NOMBRES_PAREJAS.map(function (nombre, k) {
+    var factor = k === 0 ? 0.8 : 0.35 + rnd() * 1.0;
+    var porDia = {};
+    dias.forEach(function (dia, j) {
+      var arranque = Math.min(1, (j + 2) / 16);                // las primeras semanas cuestan más
+      var n = Math.round(C.META_PAREJA / totalDias * factor * arranque * (0.3 + rnd() * 1.4));
+      if (n) porDia[dia] = n;
+    });
+    return { nombre: nombre, i: k ? "p" + k : "demo", p: k ? "x" + k : "demo-panel", porDia: porDia };
+  });
+  var LLAVE = "red-demo-registros";
+  function guardados() { try { return JSON.parse(localStorage.getItem(LLAVE)) || []; } catch (e) { return []; } }
+  function porDiaDe(p) {
+    var pd = Object.assign({}, p.porDia);
+    guardados().forEach(function (r) { if (r.i === p.i) pd[r.fecha] = (pd[r.fecha] || 0) + 1; });
+    return pd;
+  }
+  function sumar(pd, desde) { return Object.keys(pd).reduce(function (t, k) { return t + (!desde || k >= desde ? pd[k] : 0); }, 0); }
+  function corto(n) { var p = n.trim().split(/\s+/); return p[0] + (p[1] ? " " + p[1].charAt(0) + "." : ""); }
+  function espera(v) { return new Promise(function (ok) { setTimeout(function () { ok(v); }, 300 + Math.random() * 300); }); }
+  var semana = sumarDias(HOY_DEMO, -6);
+
+  return {
+    pareja: function (i) {
+      var p = parejas.filter(function (x) { return x.i === i; })[0];
+      return espera(p ? { ok: true, nombre: p.nombre } : { ok: false });
+    },
+    registrar: function (d) {
+      var p = parejas.filter(function (x) { return x.i === d.i; })[0];
+      if (!p) return espera({ ok: false, error: "pareja" });
+      var g = guardados(), cel = celular10(d.celular);
+      if (g.some(function (r) { return r.celular === cel; })) return espera({ ok: true, duplicado: true });
+      g.push({ i: d.i, nombre: d.nombre, celular: cel, colonia: d.colonia, fecha: HOY_DEMO });
+      localStorage.setItem(LLAVE, JSON.stringify(g));
+      return espera({ ok: true });
+    },
+    panel: function (clave) {
+      var p = parejas.filter(function (x) { return x.p === clave; })[0];
+      if (!p) return espera({ ok: false });
+      var pd = porDiaDe(p), total = sumar(pd);
+      var totales = parejas.map(function (x) { return sumar(porDiaDe(x)); });
+      var propios = guardados().filter(function (r) { return r.i === p.i; }).reverse()
+        .map(function (r) { return { nombre: corto(r.nombre), colonia: r.colonia, fecha: r.fecha }; });
+      var inventados = [];
+      Object.keys(p.porDia).sort().reverse().slice(0, 4).forEach(function (dia, k) {
+        for (var j = 0; j < 2; j++) inventados.push({
+          nombre: NOMBRES[(k * 3 + j * 5) % NOMBRES.length] + " " + LETRAS.charAt((k * 7 + j) % LETRAS.length) + ".",
+          colonia: COL[(k * 5 + j * 3) % COL.length], fecha: dia });
+      });
+      return espera({ ok: true, nombre: p.nombre, i: p.i, meta: C.META_PAREJA, total: total, hoy: pd[HOY_DEMO] || 0,
+        semana: sumar(pd, semana), lugar: 1 + totales.filter(function (t) { return t > total; }).length,
+        deParejas: parejas.length, recientes: propios.concat(inventados).slice(0, 8) });
+    },
+    admin: function (clave) {
+      if (clave !== "demo") return espera({ ok: false });
+      var porDia = {};
+      var filas = parejas.map(function (p) {
+        var pd = porDiaDe(p);
+        Object.keys(pd).forEach(function (k) { porDia[k] = (porDia[k] || 0) + pd[k]; });
+        return { nombre: p.nombre, total: sumar(pd), semana: sumar(pd, semana), hoy: pd[HOY_DEMO] || 0 };
+      });
+      var total = filas.reduce(function (t, f) { return t + f.total; }, 0);
+      var pesos = COL.map(function (c, k) { return 1 / (k + 3); });
+      var sumaP = pesos.reduce(function (a, b) { return a + b; }, 0);
+      var cols = COL.map(function (c, k) { return [c, Math.round(total * pesos[k] / sumaP)]; })
+        .sort(function (a, b) { return b[1] - a[1]; });
+      return espera({ ok: true, parejas: filas, porDia: porDia, colonias: cols });
+    }
+  };
+}
+
+// ====================================================================
+//  9. ARRANQUE: según la liga, se muestra una cosa u otra
+// ====================================================================
+if (DEMO) {
+  var banda = $("#banda-demo");
+  banda.innerHTML = "Modo de prueba: datos inventados, como si hoy fuera " + fechaLarga(HOY_DEMO) + '. <a href="./">Ver opciones</a>';
+  banda.hidden = false;
+}
+if (q.get("i")) vistaInvitacion(q.get("i"));
+else if (q.get("p")) vistaPanel(q.get("p"));
+else if (q.has("admin")) vistaTablero(q.get("admin"));
+else vistaInicio();
+
+})();
+</script>
+</body>
+</html>
