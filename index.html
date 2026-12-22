@@ -80,6 +80,10 @@ a{color:var(--marca)}
 .sello{width:84px;height:84px;border-radius:26px;background:var(--marca);display:grid;place-items:center;color:#fff;
   margin:28px 0 26px;box-shadow:0 14px 30px -12px var(--marca)}
 .sello svg{width:44px;height:44px}
+.foto-invita{width:112px;height:112px;border-radius:50%;object-fit:cover;display:block;margin:28px 0 22px;
+  border:4px solid #fff;box-shadow:0 0 0 3px var(--marca),0 14px 30px -12px var(--marca);background:var(--marca-suave)}
+.credencial{display:flex;gap:12px;align-items:center;background:var(--marca-suave);border-radius:14px;padding:12px 14px;font-size:17px;margin:0 0 18px}
+.credencial b{color:var(--marca-osc)}
 .invitan{font-size:20px;color:var(--tinta-2);margin:0 0 6px}
 .invitan b{color:var(--tinta)}
 .titulo-red{font-size:40px;line-height:1.05;font-weight:850;letter-spacing:-.03em;margin:0 0 14px;color:var(--marca-osc)}
@@ -130,8 +134,17 @@ a{color:var(--marca)}
 .icono-btn svg{width:20px;height:20px}
 .gira svg{animation:girar .8s linear infinite}
 @keyframes girar{to{transform:rotate(360deg)}}
-.saludo{font-size:19px;color:var(--tinta-2);margin:14px 0 0}
-.nombre-pareja{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:0 0 18px;line-height:1.12}
+.saludo{font-size:19px;color:var(--tinta-2);margin:0}
+.nombre-pareja{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.12}
+.yo{display:flex;align-items:center;gap:16px;margin:14px 0 18px}
+.avatar{position:relative;width:84px;height:84px;border-radius:50%;flex:none;border:0;padding:0;cursor:pointer;
+  background:var(--marca-suave);color:var(--marca);display:grid;place-items:center;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--marca)}
+.avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.avatar svg{width:38px;height:38px}
+.avatar .lapiz-foto{position:absolute;right:-4px;bottom:-4px;width:32px;height:32px;border-radius:50%;background:var(--marca);color:#fff;
+  display:grid;place-items:center;border:3px solid var(--fondo)}
+.avatar .lapiz-foto svg{width:16px;height:16px}
+.enlace-chico{background:none;border:0;color:var(--marca);font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:3px;padding:6px 0;cursor:pointer}
 .anillo{position:relative;width:230px;height:230px;margin:2px auto 14px}
 .anillo svg{width:100%;height:100%;transform:rotate(-90deg)}
 .anillo .pista{fill:none;stroke:var(--pista);stroke-width:11}
@@ -244,6 +257,7 @@ a{color:var(--marca)}
 .col-fila{display:grid;grid-template-columns:minmax(110px,1fr) 1.3fr 52px;align-items:center;gap:12px;padding:8px 0;font-size:16px}
 .col-fila .p-bar{height:10px;grid-area:auto}
 .col-fila b{text-align:right;font-variant-numeric:tabular-nums}
+.col-fila small{color:var(--tinta-2);font-size:14px}
 .pie{margin-top:22px;color:var(--tinta-2);font-size:15px;text-align:center}
 @media (max-width:860px){
   .kpis{grid-template-columns:repeat(2,1fr)}
@@ -298,7 +312,26 @@ function nombreBonito(s) {
   }).join(" ");
 }
 function primerNombre(s) { return String(s).trim().split(/\s+/)[0] || ""; }
-function plural(nombre) { return /\sy\s/i.test(nombre); }   // "Juan y María" = son dos
+
+// Secciones electorales: de la lista de config.js sale a qué distrito pertenece cada una
+var DISTRITO_DE = {}, SECCIONES = [];
+Object.keys(C.SECCIONES_POR_DISTRITO || {}).forEach(function (d) {
+  C.SECCIONES_POR_DISTRITO[d].forEach(function (s) { DISTRITO_DE[s] = Number(d); SECCIONES.push(s); });
+});
+SECCIONES.sort(function (a, b) { return a - b; });
+function seccionValida(v) { var n = Number(soloDigitos(v)); return DISTRITO_DE[n] ? n : 0; }
+
+// Clave de elector: 18 letras y números (6 letras, 8 números, 1 letra, 3 números).
+// Se arreglan solas las confusiones más comunes entre la letra O y el cero.
+function claveLimpia(v) {
+  var c = String(v || "").toUpperCase().replace(/[^A-Z0-9Ñ]/g, "").split("");
+  return c.map(function (x, k) {
+    var esNumero = (k >= 6 && k <= 13) || k >= 15;
+    if (esNumero) return x === "O" ? "0" : x === "I" ? "1" : x;
+    return x === "0" ? "O" : x;
+  }).join("");
+}
+function claveValida(v) { return /^[A-ZÑ]{6}[0-9]{8}[A-Z][0-9]{3}$/.test(claveLimpia(v)); }
 
 // Colores de la campaña
 function rgb(h) { h = h.replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); return [0, 2, 4].map(function (k) { return parseInt(h.substr(k, 2), 16); }); }
@@ -356,6 +389,8 @@ var I = {
   lapiz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
   candado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
   refrescar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
+  camara: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  credencial: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M14.5 10h4M14.5 13.5h4"/></svg>',
   liga: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>'
 };
 
@@ -366,15 +401,17 @@ function pedir(datos) {
   return fetch(C.URL_SERVIDOR + "?" + new URLSearchParams(datos), { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); });
 }
+function enviar(datos) {
+  // "text/plain" para que Google lo acepte sin pasos extra
+  return fetch(C.URL_SERVIDOR, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(datos) })
+    .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); });
+}
 var api = DEMO ? crearDemo() : {
-  pareja: function (i) { return pedir({ accion: "pareja", i: i }); },
+  amigo: function (i) { return pedir({ accion: "amigo", i: i }); },
   panel: function (p) { return pedir({ accion: "panel", p: p }); },
   admin: function (clave) { return pedir({ accion: "admin", clave: clave }); },
-  registrar: function (d) {
-    // "text/plain" para que Google lo acepte sin pasos extra
-    return fetch(C.URL_SERVIDOR, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(d) })
-      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); });
-  }
+  registrar: function (d) { d.accion = "registrar"; return enviar(d); },
+  foto: function (p, foto) { return enviar({ accion: "foto", p: p, foto: foto }); }
 };
 
 // ====================================================================
@@ -464,32 +501,51 @@ var PASOS = [
     ayuda: "Son 10 números. Es para mantenernos en contacto.", ayudaOtro: "Son 10 números.",
     attrs: 'type="tel" inputmode="numeric" autocomplete="tel-national" enterkeyhint="next" placeholder="662 123 4567"',
     validar: function (v) { return celular10(v).length === 10 ? "" : "Revisa el número: deben ser 10 números."; } },
-  { campo: "colonia", pregunta: "¿En qué colonia vives?", preguntaOtro: "¿En qué colonia vive?",
-    ayuda: "Escribe las primeras letras y toca tu colonia.", ayudaOtro: "Escribe las primeras letras y toca la colonia.",
-    attrs: 'type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Ej. San Benito"',
-    validar: function (v) { return v.trim().length >= 3 ? "" : "Escribe el nombre de la colonia."; } }
+  { campo: "clave", pregunta: "¿Cuál es tu clave de elector?", preguntaOtro: "¿Cuál es su clave de elector?",
+    ayuda: "Viene en tu credencial del INE, donde dice «CLAVE DE ELECTOR». Son 18 letras y números.",
+    ayudaOtro: "Viene en su credencial del INE, donde dice «CLAVE DE ELECTOR». Son 18 letras y números.",
+    attrs: 'type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24" enterkeyhint="next" placeholder="18 letras y números" style="text-transform:uppercase;letter-spacing:.04em"',
+    validar: function (v) {
+      var c = claveLimpia(v);
+      if (!c) return "Escribe la clave de elector.";
+      if (c.length !== 18) return "Revisa la clave: son 18 letras y números y llevas " + c.length + ".";
+      return claveValida(c) ? "" : "Revisa la clave: copia letra por letra lo que dice tu credencial.";
+    } },
+  { campo: "seccion", pregunta: "¿Cuál es tu sección?", preguntaOtro: "¿Cuál es su sección?",
+    ayuda: "También viene en la credencial del INE, donde dice «SECCIÓN». Escribe el número y tócalo en la lista.",
+    ayudaOtro: "Viene en su credencial del INE, donde dice «SECCIÓN». Escribe el número y tócalo en la lista.",
+    attrs: 'type="text" inputmode="numeric" autocomplete="off" maxlength="5" enterkeyhint="next" placeholder="Ej. 0353"',
+    validar: function (v) {
+      if (!soloDigitos(v)) return "Escribe el número de la sección.";
+      return seccionValida(v) ? "" : "Esa sección no está en la lista de Hermosillo. Revisa el número en la credencial.";
+    } }
 ];
 var TOTAL_PASOS = PASOS.length + 1;
+
+function nuevoRegistro(i, quienes, op) {
+  return { i: i, quienes: quienes, nombre: "", celular: "", clave: "", seccion: "", distrito: 0, acepto: false, op: op };
+}
 
 function vistaInvitacion(i, op) {
   op = op || {};
   cargando();
-  api.pareja(i).then(function (info) {
+  api.amigo(i).then(function (info) {
     if (!info.ok) return mensaje("🔗", "Esta liga no está completa", "Pídele a quien te invitó que te la vuelva a mandar.");
-    var f = { i: i, quienes: info.nombre, nombre: "", celular: "", colonia: "", acepto: false, op: op };
+    var f = nuevoRegistro(i, info.nombre, op);
+    f.foto = info.foto || "";
     op.enPersona ? paso(f, 0) : bienvenida(f);
   }).catch(function () { sinInternet(function () { vistaInvitacion(i, op); }); });
 }
 
 function bienvenida(f) {
   pintar(
-    '<div class="sello">' + I.gente + "</div>" +
-    '<p class="invitan"><b>' + esc(f.quienes) + "</b> " + (plural(f.quienes) ? "te invitan" : "te invita") + " a sumarte a</p>" +
+    (f.foto ? '<img class="foto-invita" src="' + esc(f.foto) + '" alt="Foto de ' + esc(f.quienes) + '">' : '<div class="sello">' + I.gente + "</div>") +
+    '<p class="invitan"><b>' + esc(f.quienes) + "</b> te invita a sumarte a</p>" +
     '<h1 class="titulo-red">' + esc(C.NOMBRE_RED) + "</h1>" +
     '<p class="lema">' + esc(C.LEMA) + "</p>" +
     '<ul class="puntos">' +
-      '<li><span class="ic">' + I.reloj + "</span>Toma menos de 1 minuto</li>" +
-      '<li><span class="ic">' + I.lapiz + "</span>Solo tu nombre, celular y colonia</li>" +
+      '<li><span class="ic">' + I.reloj + "</span>Toma un par de minutos</li>" +
+      '<li><span class="ic">' + I.credencial + "</span>Ten a la mano tu credencial del INE</li>" +
       '<li><span class="ic">' + I.candado + "</span>Tus datos están protegidos</li>" +
     "</ul>" +
     '<div class="empuja"></div>' +
@@ -517,7 +573,7 @@ function paso(f, k) {
     '<p class="ayuda" id="ayuda">' + (otro ? P.ayudaOtro : P.ayuda) + "</p>" +
     '<input class="campo" id="campo" ' + P.attrs + ' aria-describedby="ayuda error" value="' + esc(f[P.campo]) + '">' +
     '<p class="error" id="error" role="alert"></p>' +
-    (P.campo === "colonia" ? '<div class="sugerencias" id="sug"></div><button class="enlace" id="nose">Prefiero no decirla</button>' : "") +
+    (P.campo === "seccion" ? '<div class="sugerencias" id="sug"></div>' : "") +
     '<div class="empuja"></div>' +
     '<div class="abajo"><button class="btn btn-marca" id="sig">Siguiente</button></div>'
   );
@@ -527,21 +583,23 @@ function paso(f, k) {
   if (P.campo === "celular") {
     campo.addEventListener("input", function () { campo.value = celularBonito(celular10(campo.value).slice(0, 10)); });
   }
-  if (P.campo === "colonia") {
+  if (P.campo === "clave") {
+    campo.addEventListener("input", function () { campo.value = campo.value.toUpperCase().replace(/[^A-Z0-9Ñ]/g, "").slice(0, 18); });
+  }
+  if (P.campo === "seccion") {
     var sug = $("#sug");
-    var lista = (C.COLONIAS || []).slice();
+    var elegir = function (n) { f.seccion = n; f.distrito = DISTRITO_DE[n]; confirmar(f); };
     var mostrar = function () {
-      var t = sinAcentos(campo.value.trim());
-      if (t.length < 2) { sug.innerHTML = ""; return; }
-      var encontradas = lista.filter(function (c) { return sinAcentos(c).indexOf(t) === 0; })
-        .concat(lista.filter(function (c) { var s = sinAcentos(c); return s.indexOf(t) > 0; }))
-        .slice(0, 4);
-      sug.innerHTML = encontradas.map(function (c) { return '<button class="sug" type="button">' + esc(c) + "</button>"; }).join("");
-      $$(".sug", sug).forEach(function (b) { b.onclick = function () { campo.value = b.textContent; f.colonia = b.textContent; confirmar(f); }; });
+      var t = String(Number(soloDigitos(campo.value)) || "");
+      if (!t) { sug.innerHTML = ""; return; }
+      var encontradas = SECCIONES.filter(function (s) { return String(s).indexOf(t) === 0; }).slice(0, 5);
+      sug.innerHTML = encontradas.map(function (s) {
+        return '<button class="sug" type="button" data-s="' + s + '">Sección <mark>' + s + "</mark> · Distrito " + DISTRITO_DE[s] + "</button>";
+      }).join("");
+      $$(".sug", sug).forEach(function (b) { b.onclick = function () { elegir(Number(b.dataset.s)); }; });
     };
-    campo.addEventListener("input", mostrar);
+    campo.addEventListener("input", function () { campo.value = soloDigitos(campo.value).slice(0, 5); mostrar(); });
     mostrar();
-    $("#nose").onclick = function () { f.colonia = "Prefirió no decir"; confirmar(f); };
   }
   campo.addEventListener("input", function () { campo.classList.remove("mal"); error.textContent = ""; });
   campo.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); siguiente(); } });
@@ -550,7 +608,8 @@ function paso(f, k) {
     var problema = P.validar(campo.value);
     if (problema) { error.textContent = problema; campo.classList.add("mal"); sacudir(campo); campo.focus(); return; }
     var v = campo.value.trim();
-    f[P.campo] = P.campo === "celular" ? celular10(v) : P.campo === "nombre" ? nombreBonito(v) : v;
+    if (P.campo === "seccion") return elegir(seccionValida(v));
+    f[P.campo] = P.campo === "celular" ? celular10(v) : P.campo === "nombre" ? nombreBonito(v) : P.campo === "clave" ? claveLimpia(v) : v;
     k + 1 < PASOS.length ? paso(f, k + 1) : confirmar(f);
   }
   $("#sig").onclick = siguiente;
@@ -569,11 +628,13 @@ function confirmar(f) {
     '<h1 class="pregunta">¿Está todo bien?</h1>' +
     '<p class="ayuda">Revisa los datos antes de enviarlos.</p>' +
     '<div class="resumen">' +
-      filaResumen("Nombre", f.nombre, 0) + filaResumen("Celular", celularBonito(f.celular), 1) + filaResumen("Colonia", f.colonia, 2) +
+      filaResumen("Nombre", f.nombre, 0) + filaResumen("Celular", celularBonito(f.celular), 1) +
+      filaResumen("Clave de elector", f.clave, 2) + filaResumen("Sección", f.seccion + " · Distrito " + f.distrito, 3) +
     "</div>" +
     (otro ? '<div class="nota-pasa">👉 Pásale el celular a la persona para que lea y marque la casilla.</div>' : "") +
     '<label class="acepto' + (f.acepto ? " marcado" : "") + '" id="caja-acepto"><input type="checkbox" id="acepto"' + (f.acepto ? " checked" : "") + ">" +
-      "<span>Acepto que " + esc(C.RESPONSABLE_DATOS) + ' me contacte por WhatsApp o llamada. Leí el <a href="aviso-privacidad.html" target="_blank">aviso de privacidad</a>.</span></label>' +
+      "<span>Doy mi consentimiento para que " + esc(C.RESPONSABLE_DATOS) + " guarde estos datos, incluidas mi clave de elector y mi sección, " +
+      'y me contacte por WhatsApp o llamada. Leí el <a href="aviso-privacidad.html" target="_blank">aviso de privacidad</a>.</span></label>' +
     '<p class="error" id="error" role="alert"></p>' +
     '<input type="text" id="sitio" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">' +
     '<div class="empuja"></div>' +
@@ -590,7 +651,7 @@ function confirmar(f) {
     if (!f.acepto) { error.textContent = "Para continuar, marca la casilla de arriba."; caja.classList.add("mal"); sacudir(caja); return; }
     boton.disabled = true;
     boton.innerHTML = '<span class="girador"></span> Enviando…';
-    api.registrar({ i: f.i, nombre: f.nombre, celular: f.celular, colonia: f.colonia, acepto: true, sitio: $("#sitio").value })
+    api.registrar({ i: f.i, nombre: f.nombre, celular: f.celular, clave: f.clave, seccion: f.seccion, acepto: true, sitio: $("#sitio").value })
       .then(function (r) {
         if (!r.ok) throw new Error(r.error || "error");
         exito(f, r.duplicado);
@@ -610,8 +671,8 @@ function filaResumen(etiqueta, valor, k) {
 function exito(f, duplicado) {
   var otro = f.op.enPersona, nombre = primerNombre(f.nombre);
   var titulo = duplicado ? (otro ? nombre + " ya estaba en la red" : "¡Ya estabas en la red!") : (otro ? "¡" + nombre + " ya es parte de la red!" : "¡Listo, " + nombre + "!");
-  var texto = duplicado ? "Ese celular ya estaba registrado, así que no se contó dos veces." :
-    otro ? "Su registro ya cuenta para ustedes." : "Ya eres parte de <b>" + esc(C.NOMBRE_RED) + "</b>. Gracias por sumarte.";
+  var texto = duplicado ? "Esa clave de elector ya estaba registrada, así que no se contó dos veces." :
+    otro ? "Su registro ya cuenta para ti." : "Ya eres parte de <b>" + esc(C.NOMBRE_RED) + "</b>. Gracias por sumarte.";
   pintar(
     '<svg class="check" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><path d="M30 52l13 13 27-29"/></svg>' +
     '<h1 class="pregunta centro">' + esc(titulo) + "</h1>" +
@@ -619,13 +680,13 @@ function exito(f, duplicado) {
     '<div class="empuja"></div>' +
     (otro
       ? '<div class="acciones"><button class="btn btn-marca" id="otra">' + I.mas + "Registrar a otra persona</button>" +
-        '<button class="btn btn-claro" id="volver">Volver a nuestro panel</button></div>'
+        '<button class="btn btn-claro" id="volver">Volver a mi panel</button></div>'
       : '<div class="tarjeta"><h2>¿Conoces a alguien más?</h2><p>Mientras más seamos, mejor. Mándale la invitación a tus amigos y familia.</p>' +
         '<button class="btn btn-wa" id="wa">' + I.wa + "Invitar por WhatsApp</button></div>")
   );
   if (!duplicado) confeti();
   if (otro) {
-    $("#otra").onclick = function () { paso({ i: f.i, quienes: f.quienes, nombre: "", celular: "", colonia: "", acepto: false, op: f.op }, 0); };
+    $("#otra").onclick = function () { paso(nuevoRegistro(f.i, f.quienes, f.op), 0); };
     $("#volver").onclick = function () { vistaPanel(f.op.panel); };
   } else {
     $("#wa").onclick = function () { abrirWhatsApp(f.i); };
@@ -649,13 +710,13 @@ function vistaPanel(clave, silencioso) {
 function quitarGiro() { var b = $("#actualizar"); if (b) b.classList.remove("gira"); }
 
 function pintarPanel(clave, d) {
-  var hoy = hoyISO(), r = ritmo(d.total, d.meta, hoy), dos = plural(d.nombre);
+  var hoy = hoyISO(), r = ritmo(d.total, d.meta, hoy);
   var pct = Math.min(1, d.total / d.meta), circ = 2 * Math.PI * 52;
   var estados = {
-    meta: ["meta", "¡Llegaron a la meta!"],
-    aldia: ["aldia", dos ? "Van al día. ¡Muy bien!" : "Vas al día. ¡Muy bien!"],
-    casi: ["casi", (dos ? "Les faltan " : "Te faltan ") + r.atrasoDe + " para ir al día"],
-    atras: ["atras-e", (dos ? "Les faltan " : "Te faltan ") + r.atrasoDe + " para ir al día"]
+    meta: ["meta", "¡Llegaste a la meta!"],
+    aldia: ["aldia", "Vas al día. ¡Muy bien!"],
+    casi: ["casi", "Te faltan " + miles(r.atrasoDe) + " para ir al día"],
+    atras: ["atras-e", "Te faltan " + miles(r.atrasoDe) + " para ir al día"]
   };
   var e = estados[r.estado];
   var falta = r.estado === "meta"
@@ -664,14 +725,24 @@ function pintarPanel(clave, d) {
       (r.porDia >= 1 ? " (" + Math.ceil(r.porDia) + " al día)." : ".");
   var recientes = (d.recientes || []).map(function (x) {
     return '<li><span class="inicial">' + esc(x.nombre.charAt(0)) + '</span><span><span class="quien">' + esc(x.nombre) +
-      '</span><span class="donde">' + esc(x.colonia || "") + '</span></span><span class="cuando">' + fechaCorta(x.fecha) + "</span></li>";
-  }).join("") || '<li class="vacio">Todavía no se ha sumado nadie.<br>¡Manden su primera invitación!</li>';
+      '</span><span class="donde">' + (x.seccion ? "Sección " + esc(x.seccion) : "") + '</span></span><span class="cuando">' + fechaCorta(x.fecha) + "</span></li>";
+  }).join("") || '<li class="vacio">Todavía no se ha sumado nadie.<br>¡Manda tu primera invitación!</li>';
   var verConsejo = !localStorage.getItem(LLAVE_CONSEJO);
 
   pintar(
     '<div class="barra-arriba"><p class="marca-chica">' + esc(C.NOMBRE_RED) + "</p>" +
       '<button class="icono-btn" id="actualizar" aria-label="Actualizar">' + I.refrescar + "Actualizar</button></div>" +
-    '<p class="saludo">Hola,</p><h1 class="nombre-pareja">' + esc(d.nombre) + "</h1>" +
+    '<div class="yo">' +
+      '<button class="avatar" id="cambiar-foto" aria-label="' + (d.foto ? "Cambiar tu foto" : "Agregar tu foto") + '">' +
+        (d.foto ? '<img src="' + esc(d.foto) + '" alt="">' : I.camara) +
+        '<span class="lapiz-foto">' + I.lapiz + "</span></button>" +
+      '<div><p class="saludo">Hola,</p><h1 class="nombre-pareja">' + esc(d.nombre) + "</h1>" +
+        '<button class="enlace-chico" id="foto-texto">' + (d.foto ? "Cambiar tu foto" : "Agrega tu foto") + "</button>" +
+        (d.foto ? ' · <button class="enlace-chico" id="quitar-foto">Quitar</button>' : "") +
+      "</div>" +
+      '<input type="file" id="archivo-foto" accept="image/*" hidden>' +
+    "</div>" +
+    (d.foto ? "" : '<div class="consejo"><span>📸</span><p><b>Pon tu foto:</b> sale en tu invitación, así tus conocidos saben que eres tú quien los invita.</p></div>') +
     '<div class="tarjeta">' +
       '<div class="anillo" role="img" aria-label="' + d.total + " de " + d.meta + ' personas">' +
         '<svg viewBox="0 0 120 120"><circle class="pista" cx="60" cy="60" r="52"/>' +
@@ -683,7 +754,7 @@ function pintarPanel(clave, d) {
     '<div class="cifras">' +
       '<div class="cifra"><b>' + d.hoy + "</b><span>Hoy</span></div>" +
       '<div class="cifra"><b>' + d.semana + "</b><span>Últimos<br>7 días</span></div>" +
-      '<div class="cifra"><b>' + d.lugar + "°</b><span>Lugar de " + d.deParejas + "</span></div>" +
+      '<div class="cifra"><b>' + d.lugar + "°</b><span>Lugar de " + d.deAmigos + "</span></div>" +
     "</div>" +
     '<div class="acciones">' +
       '<button class="btn btn-wa" id="wa">' + I.wa + "Invitar por WhatsApp</button>" +
@@ -694,9 +765,21 @@ function pintarPanel(clave, d) {
       '<button class="enlace" id="copiar" style="align-self:center">Copiar la liga de invitación</button>' +
     "</div>" +
     '<h2 class="subtitulo">Los últimos que se sumaron</h2><ul class="lista">' + recientes + "</ul>" +
-    (verConsejo ? '<div class="consejo" id="consejo"><span>📌</span><p><b>Guarden esta página</b> para encontrarla rápido: toquen los tres puntitos ⋮ del navegador y elijan <b>«Agregar a pantalla principal»</b>.</p><button class="x" id="cerrar-consejo" aria-label="Cerrar">×</button></div>' : "") +
-    '<div class="consejo gris"><span>🔒</span><p>Esta página es <b>solo para ustedes</b> porque muestra a quién han sumado. Para invitar, usen siempre el botón verde.</p></div>'
+    (verConsejo ? '<div class="consejo" id="consejo"><span>📌</span><p><b>Guarda esta página</b> para encontrarla rápido: toca los tres puntitos ⋮ del navegador y elige <b>«Agregar a pantalla principal»</b>.</p><button class="x" id="cerrar-consejo" aria-label="Cerrar">×</button></div>' : "") +
+    '<div class="consejo gris"><span>🔒</span><p>Esta página es <b>solo para ti</b> porque muestra a quién has sumado. Para invitar, usa siempre el botón verde.</p></div>'
   );
+  var archivo = $("#archivo-foto");
+  $("#cambiar-foto").onclick = $("#foto-texto").onclick = function () { archivo.click(); };
+  archivo.onchange = function () {
+    var a = archivo.files && archivo.files[0];
+    if (!a) return;
+    avisar("Preparando tu foto…");
+    achicarFoto(a).then(function (foto) { return guardarFoto(clave, foto); })
+      .catch(function () { avisar("No se pudo usar esa foto. Prueba con otra."); });
+  };
+  if (d.foto) $("#quitar-foto").onclick = function () {
+    if (confirm("¿Quitar tu foto? Tu invitación se verá sin foto.")) guardarFoto(clave, "");
+  };
   requestAnimationFrame(function () { requestAnimationFrame(function () { $(".avance").style.strokeDashoffset = circ * (1 - pct); }); });
 
   $("#wa").onclick = function () { abrirWhatsApp(d.i); };
@@ -707,6 +790,42 @@ function pintarPanel(clave, d) {
   if (verConsejo) $("#cerrar-consejo").onclick = function () { localStorage.setItem(LLAVE_CONSEJO, "1"); $("#consejo").remove(); };
 }
 
+// La foto se recorta en cuadrado y se hace chiquita (menos de 45 KB) para guardarla en la hoja de Google
+function achicarFoto(archivo) {
+  return new Promise(function (ok, mal) {
+    var img = new Image(), url = URL.createObjectURL(archivo);
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      var w = img.naturalWidth, h = img.naturalHeight, lado = Math.min(w, h);
+      if (!lado) return mal();
+      // en fotos verticales la cara suele ir arriba: recortamos un poco más hacia arriba
+      var x = (w - lado) / 2, y = (h - lado) * (h > w ? 0.3 : 0.5);
+      for (var tam = 320; tam >= 160; tam -= 80) {
+        var lienzo = document.createElement("canvas");
+        lienzo.width = lienzo.height = tam;
+        var g = lienzo.getContext("2d");
+        g.fillStyle = "#ffffff"; g.fillRect(0, 0, tam, tam);
+        g.drawImage(img, x, y, lado, lado, 0, 0, tam, tam);
+        for (var calidad = 0.85; calidad >= 0.5; calidad -= 0.15) {
+          var foto = lienzo.toDataURL("image/jpeg", calidad);
+          if (foto.length <= 45000) return ok(foto);
+        }
+      }
+      mal();
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); mal(); };
+    img.src = url;
+  });
+}
+function guardarFoto(clave, foto) {
+  avisar(foto ? "Guardando tu foto…" : "Quitando tu foto…");
+  return api.foto(clave, foto).then(function (r) {
+    if (!r.ok) throw new Error(r.error || "error");
+    avisar(foto ? "Foto guardada ✓ Ya sale en tu invitación." : "Foto quitada");
+    vistaPanel(clave, true);
+  }).catch(function () { avisar("No se pudo guardar. Revisa tu internet e inténtalo otra vez."); });
+}
+
 // Al regresar de WhatsApp, el panel se actualiza solo
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState === "visible" && q.get("p") && $("#actualizar")) vistaPanel(q.get("p"), true);
@@ -715,7 +834,7 @@ document.addEventListener("visibilitychange", function () {
 // ====================================================================
 //  6. TABLERO GENERAL  (para la candidata y la coordinación)
 // ====================================================================
-var ESTADOS_T = { meta: ["meta", "Meta lograda"], aldia: ["aldia", "Al día"], casi: ["casi", "Casi al día"], atras: ["atras-e", "Atrasada"] };
+var ESTADOS_T = { meta: ["meta", "Meta lograda"], aldia: ["aldia", "Al día"], casi: ["casi", "Casi al día"], atras: ["atras-e", "Con atraso"] };
 
 function vistaTablero(clave) {
   cargando("Cargando el tablero…");
@@ -727,15 +846,15 @@ function vistaTablero(clave) {
 
 function pintarTablero(clave, d) {
   var hoy = hoyISO();
-  var parejas = d.parejas.map(function (p) {
-    var r = ritmo(p.total, C.META_PAREJA, hoy);
-    return { nombre: p.nombre, total: p.total, semana: p.semana, hoy: p.hoy, r: r, pct: p.total / C.META_PAREJA };
+  var parejas = (d.amigos || []).map(function (p) {   // cada uno de los amigos que invitan
+    var r = ritmo(p.total, C.META_AMIGO, hoy);
+    return { nombre: p.nombre, total: p.total, semana: p.semana, hoy: p.hoy, r: r, pct: p.total / C.META_AMIGO };
   }).sort(function (a, b) { return b.total - a.total; });
   var total = parejas.reduce(function (t, p) { return t + p.total; }, 0);
   var deHoy = parejas.reduce(function (t, p) { return t + p.hoy; }, 0);
   var semana = parejas.reduce(function (t, p) { return t + p.semana; }, 0);
   var meta = C.META_TOTAL, r = ritmo(total, meta, hoy);
-  var esperadoPareja = ritmo(0, C.META_PAREJA, hoy).esperado;
+  var esperadoPareja = ritmo(0, C.META_AMIGO, hoy).esperado;
   var cuenta = { todas: parejas.length, atras: 0, casi: 0, aldia: 0 };
   parejas.forEach(function (p) { if (p.r.estado === "atras") cuenta.atras++; else if (p.r.estado === "casi") cuenta.casi++; else cuenta.aldia++; });
 
@@ -768,21 +887,24 @@ function pintarTablero(clave, d) {
     "</div>" +
 
     '<div class="rejilla">' +
-      '<div class="tarjeta"><h2 class="chico">Avance de las ' + parejas.length + " parejas</h2>" +
-        '<p class="sub">La rayita negra marca cuánto debería llevar cada pareja hoy (' + esperadoPareja + ").</p>" +
-        '<div class="filtros" role="group" aria-label="Filtrar parejas">' +
-          chipFiltro("todas", "Todas", cuenta.todas, true) + chipFiltro("atras", "Atrasadas", cuenta.atras) +
+      '<div class="tarjeta"><h2 class="chico">Avance de los ' + parejas.length + " amigos</h2>" +
+        '<p class="sub">La rayita negra marca cuánto debería llevar cada amigo hoy (' + miles(esperadoPareja) + ").</p>" +
+        '<div class="filtros" role="group" aria-label="Filtrar amigos">' +
+          chipFiltro("todas", "Todos", cuenta.todas, true) + chipFiltro("atras", "Con atraso", cuenta.atras) +
           chipFiltro("casi", "Casi al día", cuenta.casi) + chipFiltro("aldia", "Al día", cuenta.aldia) +
         '</div><div id="lista-parejas"></div></div>' +
       "<div>" +
         '<div class="tarjeta" style="margin-bottom:16px"><h2 class="chico">Personas que se sumaron cada día</h2><p class="sub">Últimos 30 días · récord: ' +
           Math.max.apply(null, [0].concat(Object.keys(d.porDia || {}).map(function (k) { return d.porDia[k]; }))) + " en un día</p>" +
           grafica(d.porDia || {}, hoy) + "</div>" +
-        '<div class="tarjeta"><h2 class="chico">Colonias con más personas</h2><p class="sub">Sirve para ver a qué colonias hace falta ir.</p>' +
-          colonias(d.colonias || []) + "</div>" +
+        '<div class="tarjeta" style="margin-bottom:16px"><h2 class="chico">Avance por distrito</h2>' +
+          '<p class="sub">Personas registradas y cuántas de sus secciones ya tienen al menos una.</p>' +
+          distritos(d.secciones || {}) + "</div>" +
+        '<div class="tarjeta"><h2 class="chico">Secciones con más personas</h2><p class="sub">' + seccionesConGente(d.secciones || {}) + "</p>" +
+          seccionesTop(d.secciones || {}) + "</div>" +
       "</div>" +
     "</div>" +
-    '<p class="pie">🔒 Los nombres y celulares están solo en la hoja de Google (pestaña «Registros»). Este tablero muestra únicamente cantidades.</p>',
+    '<p class="pie">🔒 Los nombres, celulares y claves de elector están solo en la hoja de Google (pestaña «Registros»). Este tablero muestra únicamente cantidades.</p>',
     "tablero"
   );
 
@@ -794,12 +916,12 @@ function pintarTablero(clave, d) {
       var e = ESTADOS_T[p.r.estado];
       return '<div class="p-fila"><span class="p-pos">' + (parejas.indexOf(p) + 1) + "</span>" +
         '<span class="p-nom">' + esc(p.nombre) + "<small>" + p.semana + " en los últimos 7 días</small></span>" +
-        '<span class="p-bar"><i style="width:' + Math.min(100, p.pct * 100) + '%"></i><em style="left:' + Math.min(100, esperadoPareja / C.META_PAREJA * 100) + '%"></em></span>' +
-        '<span class="p-num">' + miles(p.total) + " <small>/ " + C.META_PAREJA + "</small></span>" +
+        '<span class="p-bar"><i style="width:' + Math.min(100, p.pct * 100) + '%"></i><em style="left:' + Math.min(100, esperadoPareja / C.META_AMIGO * 100) + '%"></em></span>' +
+        '<span class="p-num">' + miles(p.total) + " <small>/ " + miles(C.META_AMIGO) + "</small></span>" +
         '<span class="p-est ' + e[0] + '">' + e[1] + "</span></div>";
     }).join("") || '<p class="sub" style="padding:16px 0">' + (parejas.length
-      ? "Ninguna pareja en este grupo. 👏"
-      : "Todavía no hay parejas. Escríbelas en la hoja de Google, pestaña «Parejas», y usa el menú «Red de amigos › 2. Crear ligas».") + "</p>";
+      ? "Nadie en este grupo. 👏"
+      : "Todavía no hay amigos. Escríbelos en la hoja de Google, pestaña «Amigos», y usa el menú «Red de amigos › 2. Crear ligas».") + "</p>";
   }
   pintarLista("todas");
   $$(".chip-f").forEach(function (b) {
@@ -830,11 +952,30 @@ function grafica(porDia, hoy) {
     barras + "</svg>" +
     '<div class="ejes"><span>' + fechaCorta(dias[0]) + "</span><span>" + fechaCorta(dias[15]) + "</span><span>Hoy</span></div></div>";
 }
-function colonias(lista) {
+// porSeccion = { 353: 12, 1404: 3, … } (cuántas personas hay en cada sección)
+function distritos(porSeccion) {
+  var filas = Object.keys(C.SECCIONES_POR_DISTRITO || {}).map(function (d) {
+    var lista = C.SECCIONES_POR_DISTRITO[d], personas = 0, conGente = 0;
+    lista.forEach(function (s) { var n = porSeccion[s] || 0; personas += n; if (n) conGente++; });
+    return { d: d, personas: personas, conGente: conGente, total: lista.length };
+  });
+  var max = Math.max.apply(null, filas.map(function (f) { return f.personas; }).concat([1]));
+  return filas.map(function (f) {
+    return '<div class="col-fila"><span><b style="text-align:left">Distrito ' + esc(f.d) + "</b><br><small>" + f.conGente + " de " + f.total + " secciones</small></span>" +
+      '<span class="p-bar"><i style="width:' + (f.personas / max * 100) + '%"></i></span><b>' + miles(f.personas) + "</b></div>";
+  }).join("");
+}
+function seccionesConGente(porSeccion) {
+  var n = SECCIONES.filter(function (s) { return porSeccion[s]; }).length;
+  return n + " de " + SECCIONES.length + " secciones ya tienen al menos una persona.";
+}
+function seccionesTop(porSeccion) {
+  var lista = Object.keys(porSeccion).map(function (s) { return [Number(s), porSeccion[s]]; })
+    .filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 12);
   if (!lista.length) return '<p class="sub">Todavía no hay datos.</p>';
   var max = lista[0][1] || 1;
-  return lista.slice(0, 12).map(function (c) {
-    return '<div class="col-fila"><span>' + esc(c[0]) + '</span><span class="p-bar"><i style="width:' + (c[1] / max * 100) + '%"></i></span><b>' + miles(c[1]) + "</b></div>";
+  return lista.map(function (c) {
+    return '<div class="col-fila"><span>Sección ' + c[0] + "<br><small>Distrito " + (DISTRITO_DE[c[0]] || "?") + '</small></span><span class="p-bar"><i style="width:' + (c[1] / max * 100) + '%"></i></span><b>' + miles(c[1]) + "</b></div>";
   }).join("");
 }
 
@@ -850,12 +991,15 @@ function vistaInicio() {
     '<h1 class="titulo-red" style="margin-top:10px">' + esc(C.NOMBRE_RED) + "</h1>" +
     '<p class="lema">Así funciona la red. Elige qué quieres ver:</p>' +
     opcion("?i=demo", "📩", "La invitación", "Lo que ve un amigo al abrir la liga que le mandaron por WhatsApp.") +
-    opcion("?p=demo-panel", "📊", "El panel de una pareja", "Lo que ve cada pareja para saber cuánto lleva y para invitar.") +
-    opcion("?admin=demo", "🗺️", "El tablero general", "Para la candidata y la coordinación: el avance de las 50 parejas.") +
+    opcion("?p=demo-panel", "📊", "El panel de un amigo", "Lo que ve cada amigo para saber cuánto lleva, poner su foto e invitar.") +
+    opcion("?admin=demo", "🗺️", "El tablero general", "Para la candidata y la coordinación: el avance de los 50 amigos, por distrito y sección.") +
     '<div class="empuja"></div>' +
-    '<button class="enlace" id="borrar-demo" style="align-self:center">Borrar los registros de prueba</button>'
+    '<button class="enlace" id="borrar-demo" style="align-self:center">Borrar los registros y la foto de prueba</button>'
   );
-  $("#borrar-demo").onclick = function () { localStorage.removeItem("red-demo-registros"); avisar("Registros de prueba borrados"); };
+  $("#borrar-demo").onclick = function () {
+    localStorage.removeItem("red-demo-registros"); localStorage.removeItem("red-demo-foto");
+    avisar("Registros de prueba borrados");
+  };
 }
 function opcion(href, emoji, titulo, texto) {
   return '<a class="opcion" href="' + href + '"><span class="ic" style="font-size:24px">' + emoji + "</span><span><b>" + titulo + "</b><span>" + texto + '</span></span><span class="flecha">›</span></a>';
@@ -877,9 +1021,11 @@ function crearDemo() {
     "Joaquín y Liliana Siqueiros", "Agustín y Cristina Castillo", "Martín y Nora Villa", "Alfonso y Isabel Saldívar", "Gilberto y Rebeca Murrieta"];
   var NOMBRES = ["Ana", "Luis", "Rosa", "Jorge", "Sofía", "Pedro", "Lucía", "Diego", "Paola", "Iván", "Brenda", "Saúl", "Karen", "Omar", "Elsa", "Raúl"];
   var LETRAS = "MGRLSVCDNAEBPOT";
-  var COL = (C.COLONIAS || ["Centro"]).slice(0, 30);
   var s = 20261210;
   function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+  // secciones de prueba: unas con mucha gente y otras con poca
+  var SEC = SECCIONES.filter(function (x, k) { return k % 3 === 0; });
+  function seccionAlAzar() { return SEC[Math.floor(Math.pow(rnd(), 1.8) * SEC.length)]; }
 
   var dias = [];
   for (var d = C.FECHA_INICIO; d <= HOY_DEMO; d = sumarDias(d, 1)) dias.push(d);
@@ -889,12 +1035,14 @@ function crearDemo() {
     var porDia = {};
     dias.forEach(function (dia, j) {
       var arranque = Math.min(1, (j + 2) / 16);                // las primeras semanas cuestan más
-      var n = Math.round(C.META_PAREJA / totalDias * factor * arranque * (0.3 + rnd() * 1.4));
+      var n = Math.round(C.META_AMIGO / totalDias * factor * arranque * (0.3 + rnd() * 1.4));
       if (n) porDia[dia] = n;
     });
-    return { nombre: nombre, i: k ? "p" + k : "demo", p: k ? "x" + k : "demo-panel", porDia: porDia };
+    // "Juan y María López" → "Juan López": ahora invita una sola persona
+    var uno = nombre.replace(/^(\S+) y .* (\S+)$/, "$1 $2");
+    return { nombre: uno, i: k ? "p" + k : "demo", p: k ? "x" + k : "demo-panel", porDia: porDia };
   });
-  var LLAVE = "red-demo-registros";
+  var LLAVE = "red-demo-registros", LLAVE_FOTO = "red-demo-foto";
   function guardados() { try { return JSON.parse(localStorage.getItem(LLAVE)) || []; } catch (e) { return []; } }
   function porDiaDe(p) {
     var pd = Object.assign({}, p.porDia);
@@ -906,18 +1054,26 @@ function crearDemo() {
   function espera(v) { return new Promise(function (ok) { setTimeout(function () { ok(v); }, 300 + Math.random() * 300); }); }
   var semana = sumarDias(HOY_DEMO, -6);
 
+  function fotoDe(p) { return p.i === "demo" ? localStorage.getItem(LLAVE_FOTO) || "" : ""; }
+
   return {
-    pareja: function (i) {
+    amigo: function (i) {
       var p = parejas.filter(function (x) { return x.i === i; })[0];
-      return espera(p ? { ok: true, nombre: p.nombre } : { ok: false });
+      return espera(p ? { ok: true, nombre: p.nombre, foto: fotoDe(p) } : { ok: false });
     },
     registrar: function (d) {
       var p = parejas.filter(function (x) { return x.i === d.i; })[0];
-      if (!p) return espera({ ok: false, error: "pareja" });
-      var g = guardados(), cel = celular10(d.celular);
-      if (g.some(function (r) { return r.celular === cel; })) return espera({ ok: true, duplicado: true });
-      g.push({ i: d.i, nombre: d.nombre, celular: cel, colonia: d.colonia, fecha: HOY_DEMO });
+      if (!p) return espera({ ok: false, error: "amigo" });
+      if (!claveValida(d.clave) || !seccionValida(d.seccion)) return espera({ ok: false, error: "datos" });
+      var g = guardados(), clave = claveLimpia(d.clave);
+      if (g.some(function (r) { return r.clave === clave; })) return espera({ ok: true, duplicado: true });
+      g.push({ i: d.i, nombre: d.nombre, celular: celular10(d.celular), clave: clave, seccion: Number(d.seccion), fecha: HOY_DEMO });
       localStorage.setItem(LLAVE, JSON.stringify(g));
+      return espera({ ok: true });
+    },
+    foto: function (clave, foto) {
+      if (clave !== "demo-panel") return espera({ ok: false });
+      foto ? localStorage.setItem(LLAVE_FOTO, foto) : localStorage.removeItem(LLAVE_FOTO);
       return espera({ ok: true });
     },
     panel: function (clave) {
@@ -926,31 +1082,30 @@ function crearDemo() {
       var pd = porDiaDe(p), total = sumar(pd);
       var totales = parejas.map(function (x) { return sumar(porDiaDe(x)); });
       var propios = guardados().filter(function (r) { return r.i === p.i; }).reverse()
-        .map(function (r) { return { nombre: corto(r.nombre), colonia: r.colonia, fecha: r.fecha }; });
+        .map(function (r) { return { nombre: corto(r.nombre), seccion: r.seccion, fecha: r.fecha }; });
       var inventados = [];
       Object.keys(p.porDia).sort().reverse().slice(0, 4).forEach(function (dia, k) {
         for (var j = 0; j < 2; j++) inventados.push({
           nombre: NOMBRES[(k * 3 + j * 5) % NOMBRES.length] + " " + LETRAS.charAt((k * 7 + j) % LETRAS.length) + ".",
-          colonia: COL[(k * 5 + j * 3) % COL.length], fecha: dia });
+          seccion: SEC[(k * 5 + j * 3) % SEC.length], fecha: dia });
       });
-      return espera({ ok: true, nombre: p.nombre, i: p.i, meta: C.META_PAREJA, total: total, hoy: pd[HOY_DEMO] || 0,
+      return espera({ ok: true, nombre: p.nombre, i: p.i, foto: fotoDe(p), meta: C.META_AMIGO, total: total, hoy: pd[HOY_DEMO] || 0,
         semana: sumar(pd, semana), lugar: 1 + totales.filter(function (t) { return t > total; }).length,
-        deParejas: parejas.length, recientes: propios.concat(inventados).slice(0, 8) });
+        deAmigos: parejas.length, recientes: propios.concat(inventados).slice(0, 8) });
     },
     admin: function (clave) {
       if (clave !== "demo") return espera({ ok: false });
-      var porDia = {};
+      var porDia = {}, porSeccion = {};
       var filas = parejas.map(function (p) {
         var pd = porDiaDe(p);
-        Object.keys(pd).forEach(function (k) { porDia[k] = (porDia[k] || 0) + pd[k]; });
+        Object.keys(pd).forEach(function (k) {
+          porDia[k] = (porDia[k] || 0) + pd[k];
+          for (var n = 0; n < pd[k]; n++) { var x = seccionAlAzar(); porSeccion[x] = (porSeccion[x] || 0) + 1; }
+        });
         return { nombre: p.nombre, total: sumar(pd), semana: sumar(pd, semana), hoy: pd[HOY_DEMO] || 0 };
       });
-      var total = filas.reduce(function (t, f) { return t + f.total; }, 0);
-      var pesos = COL.map(function (c, k) { return 1 / (k + 3); });
-      var sumaP = pesos.reduce(function (a, b) { return a + b; }, 0);
-      var cols = COL.map(function (c, k) { return [c, Math.round(total * pesos[k] / sumaP)]; })
-        .sort(function (a, b) { return b[1] - a[1]; });
-      return espera({ ok: true, parejas: filas, porDia: porDia, colonias: cols });
+      guardados().forEach(function (r) { if (r.seccion) porSeccion[r.seccion] = (porSeccion[r.seccion] || 0) + 1; });
+      return espera({ ok: true, amigos: filas, porDia: porDia, secciones: porSeccion });
     }
   };
 }
