@@ -24,6 +24,14 @@ window.CONFIG = {
   FECHA_INICIO: "2026-12-10",
   FECHA_LIMITE: "2027-04-30",
 
+  // Logo del partido (archivo que va junto a index.html). Déjalo vacío ("") para no mostrarlo.
+  LOGO: "morena.png",
+
+  // Foto de Célida que sale arriba en la invitación (archivo que va junto a index.html).
+  // Mientras ese archivo no exista, la invitación se ve sin foto.
+  FOTO_CANDIDATA: "celida.jpg",
+  NOMBRE_CANDIDATA: "Célida López",
+
   // Color principal: guinda de Morena. Formato #RRGGBB.
   COLOR: "#9f2241",
 

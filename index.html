@@ -82,6 +82,30 @@ a{color:var(--marca)}
 .sello svg{width:44px;height:44px}
 .foto-invita{width:112px;height:112px;border-radius:50%;object-fit:cover;display:block;margin:28px 0 22px;
   border:4px solid #fff;box-shadow:0 0 0 3px var(--marca),0 14px 30px -12px var(--marca);background:var(--marca-suave)}
+/* Logo del partido y foto de la candidata */
+.logo-partido{display:block;height:32px;width:auto;max-width:100%;align-self:flex-start;flex:none}
+.logo-arriba{margin:6px 0 4px}
+.logo-centro{margin:6px auto 0;align-self:center}
+.logo-tablero{height:40px;margin-bottom:12px}
+.marca-logo{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding-top:4px}
+.marca-logo .logo-partido{height:28px}
+.candidata{position:relative;margin:14px 0 18px;border-radius:24px;overflow:hidden;background:var(--marca-suave);
+  aspect-ratio:4/3;max-height:250px;box-shadow:0 18px 36px -20px var(--marca)}
+@media (max-height:720px){.candidata{max-height:185px}}
+.candidata img{width:100%;height:100%;object-fit:cover;object-position:center 22%;display:block}
+.candidata figcaption{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 14px;color:#fff;font-size:22px;font-weight:800;
+  letter-spacing:-.01em;line-height:1.15;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.62))}
+.candidata figcaption small{display:block;font-size:15px;font-weight:600;opacity:.92;letter-spacing:0}
+.candidata.hueco{display:grid;place-items:center;text-align:center;border:3px dashed var(--marca);color:var(--marca-osc);
+  font-weight:700;font-size:19px;padding:20px;box-shadow:none}
+.candidata.hueco small{display:block;font-weight:500;font-size:15px;color:var(--tinta-2);margin-top:6px}
+.invita-fila{display:flex;align-items:center;gap:14px;margin:24px 0 8px}
+.candidata:not([hidden]) + .invita-fila{margin-top:0}
+.invita-fila .invitan{margin:0}
+.foto-chica{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none;border:3px solid #fff;
+  box-shadow:0 0 0 2px var(--marca);background:var(--marca-suave)}
+.sello-chico{width:64px;height:64px;border-radius:20px;background:var(--marca);display:grid;place-items:center;color:#fff;flex:none}
+.sello-chico svg{width:34px;height:34px}
 .credencial{display:flex;gap:12px;align-items:center;background:var(--marca-suave);border-radius:14px;padding:12px 14px;font-size:17px;margin:0 0 18px}
 .credencial b{color:var(--marca-osc)}
 .invitan{font-size:20px;color:var(--tinta-2);margin:0 0 6px}
@@ -423,8 +447,12 @@ function pintar(html, clase) {
   return app.firstElementChild;
 }
 function cargando(texto) { pintar('<div class="cargando"><span class="girador"></span><p>' + (texto || "Un momento…") + "</p></div>"); }
+// Logo del partido. Si el archivo no está, simplemente no se muestra.
+function logoHTML(clase) {
+  return C.LOGO ? '<img class="logo-partido ' + (clase || "") + '" src="' + esc(C.LOGO) + '" alt="Morena" onerror="this.remove()">' : "";
+}
 function mensaje(emoji, titulo, texto, extra) {
-  pintar('<div class="emoji">' + emoji + '</div><h1 class="pregunta centro">' + titulo + '</h1><p class="lema centro">' + texto + "</p>" +
+  pintar(logoHTML("logo-arriba") + '<div class="emoji">' + emoji + '</div><h1 class="pregunta centro">' + titulo + '</h1><p class="lema centro">' + texto + "</p>" +
     '<div class="empuja"></div>' + (extra || ""));
 }
 function sinInternet(reintentar) {
@@ -529,6 +557,7 @@ function nuevoRegistro(i, quienes, op) {
 function vistaInvitacion(i, op) {
   op = op || {};
   cargando();
+  if (C.FOTO_CANDIDATA && !op.enPersona) new Image().src = C.FOTO_CANDIDATA;   // se empieza a bajar desde ya
   api.amigo(i).then(function (info) {
     if (!info.ok) return mensaje("🔗", "Esta liga no está completa", "Pídele a quien te invitó que te la vuelva a mandar.");
     var f = nuevoRegistro(i, info.nombre, op);
@@ -539,8 +568,14 @@ function vistaInvitacion(i, op) {
 
 function bienvenida(f) {
   pintar(
-    (f.foto ? '<img class="foto-invita" src="' + esc(f.foto) + '" alt="Foto de ' + esc(f.quienes) + '">' : '<div class="sello">' + I.gente + "</div>") +
-    '<p class="invitan"><b>' + esc(f.quienes) + "</b> te invita a sumarte a</p>" +
+    logoHTML("logo-arriba") +
+    (C.FOTO_CANDIDATA
+      ? '<figure class="candidata" id="candidata" hidden><img src="' + esc(C.FOTO_CANDIDATA) + '" alt="Foto de ' + esc(C.NOMBRE_CANDIDATA) + '">' +
+        "<figcaption>" + esc(C.NOMBRE_CANDIDATA) + "<small>Precandidata a la alcaldía de Hermosillo</small></figcaption></figure>"
+      : "") +
+    '<div class="invita-fila">' +
+      (f.foto ? '<img class="foto-chica" src="' + esc(f.foto) + '" alt="Foto de ' + esc(f.quienes) + '">' : '<span class="sello-chico">' + I.gente + "</span>") +
+      '<p class="invitan"><b>' + esc(f.quienes) + "</b> te invita a sumarte a</p></div>" +
     '<h1 class="titulo-red">' + esc(C.NOMBRE_RED) + "</h1>" +
     '<p class="lema">' + esc(C.LEMA) + "</p>" +
     '<ul class="puntos">' +
@@ -553,6 +588,24 @@ function bienvenida(f) {
     '<p class="letra-chica">Puedes leer el <a href="aviso-privacidad.html" target="_blank">aviso de privacidad</a>.</p></div>'
   );
   $("#empezar").onclick = function () { paso(f, 0); };
+  mostrarFotoCandidata();
+}
+
+// La foto de la candidata aparece solo cuando ya bajó. Si el archivo no existe, no se ve nada
+// (en modo de prueba se muestra un recuadro que indica dónde irá).
+function mostrarFotoCandidata() {
+  var fig = $("#candidata");
+  if (!fig) return;
+  var img = fig.querySelector("img");
+  function lista() { fig.hidden = false; }
+  function falta() {
+    if (!DEMO) return fig.remove();
+    fig.className = "candidata hueco";
+    fig.innerHTML = "<div>Aquí irá la foto de " + esc(C.NOMBRE_CANDIDATA) + "<small>Este recuadro solo se ve en el modo de prueba.</small></div>";
+    fig.hidden = false;
+  }
+  if (img.complete) { img.naturalWidth ? lista() : falta(); }
+  else { img.onload = lista; img.onerror = falta; }
 }
 
 function encabezadoPaso(k) {
@@ -674,6 +727,7 @@ function exito(f, duplicado) {
   var texto = duplicado ? "Esa clave de elector ya estaba registrada, así que no se contó dos veces." :
     otro ? "Su registro ya cuenta para ti." : "Ya eres parte de <b>" + esc(C.NOMBRE_RED) + "</b>. Gracias por sumarte.";
   pintar(
+    logoHTML("logo-centro") +
     '<svg class="check" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><path d="M30 52l13 13 27-29"/></svg>' +
     '<h1 class="pregunta centro">' + esc(titulo) + "</h1>" +
     '<p class="lema centro">' + texto + "</p>" +
@@ -730,7 +784,7 @@ function pintarPanel(clave, d) {
   var verConsejo = !localStorage.getItem(LLAVE_CONSEJO);
 
   pintar(
-    '<div class="barra-arriba"><p class="marca-chica">' + esc(C.NOMBRE_RED) + "</p>" +
+    '<div class="barra-arriba"><div class="marca-logo">' + logoHTML() + '<p class="marca-chica">' + esc(C.NOMBRE_RED) + "</p></div>" +
       '<button class="icono-btn" id="actualizar" aria-label="Actualizar">' + I.refrescar + "Actualizar</button></div>" +
     '<div class="yo">' +
       '<button class="avatar" id="cambiar-foto" aria-label="' + (d.foto ? "Cambiar tu foto" : "Agregar tu foto") + '">' +
@@ -865,7 +919,7 @@ function pintarTablero(clave, d) {
     : "Vamos <b>" + miles(r.esperado - total) + " atrás</b> del ritmo para llegar el " + fechaLarga(C.FECHA_LIMITE) + ".";
 
   pintar(
-    '<div class="tab-cab"><div><p class="marca-chica">' + esc(C.NOMBRE_RED) + "</p><h1>Tablero general</h1>" +
+    '<div class="tab-cab"><div>' + logoHTML("logo-tablero") + '<p class="marca-chica">' + esc(C.NOMBRE_RED) + "</p><h1>Tablero general</h1>" +
       "<p>Actualizado: " + fechaLarga(hoy) + ", " + new Date().toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" }) + "</p></div>" +
       '<button class="icono-btn" id="actualizar">' + I.refrescar + "Actualizar</button></div>" +
 
@@ -987,6 +1041,7 @@ function vistaInicio() {
     return mensaje("💬", esc(C.NOMBRE_RED), "Para sumarte a la red, abre la liga que te mandaron por WhatsApp.");
   }
   pintar(
+    logoHTML("logo-arriba") +
     '<p class="marca-chica" style="margin-top:20px">Modo de prueba</p>' +
     '<h1 class="titulo-red" style="margin-top:10px">' + esc(C.NOMBRE_RED) + "</h1>" +
     '<p class="lema">Así funciona la red. Elige qué quieres ver:</p>' +
