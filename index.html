@@ -238,6 +238,13 @@ a{color:var(--marca)}
 .tab-cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:20px}
 .tab-cab h1{margin:4px 0 0;font-size:34px;letter-spacing:-.02em;line-height:1.1}
 .tab-cab p{margin:4px 0 0;color:var(--tinta-2);font-size:16px}
+.tab-botones{display:flex;flex-wrap:wrap;gap:10px}
+.icono-marca{background:var(--marca);border-color:var(--marca);color:#fff}
+.icono-marca:hover{background:var(--marca-osc);border-color:var(--marca-osc)}
+.eti-campo{display:block;font-weight:700;margin:4px 0 8px}
+.eti-campo span{font-weight:500;color:var(--tinta-2)}
+.nota-campo{margin:8px 0 22px;font-size:16px;color:var(--tinta-2)}
+.dos-enlaces{display:flex;flex-wrap:wrap;justify-content:center;gap:0 28px}
 .heroe{padding:28px}
 .heroe .fila-num{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
 .heroe .grande{font-size:68px;font-weight:850;letter-spacing:-.04em;line-height:1}
@@ -435,7 +442,8 @@ var api = DEMO ? crearDemo() : {
   panel: function (p) { return pedir({ accion: "panel", p: p }); },
   admin: function (clave) { return pedir({ accion: "admin", clave: clave }); },
   registrar: function (d) { d.accion = "registrar"; return enviar(d); },
-  foto: function (p, foto) { return enviar({ accion: "foto", p: p, foto: foto }); }
+  foto: function (p, foto) { return enviar({ accion: "foto", p: p, foto: foto }); },
+  alta: function (clave, nombre, celular) { return enviar({ accion: "alta", clave: clave, nombre: nombre, celular: celular }); }
 };
 
 // ====================================================================
@@ -471,6 +479,13 @@ function ligaInvitacion(i) { return BASE + "?i=" + encodeURIComponent(i); }
 function abrirWhatsApp(i) {
   var texto = (C.MENSAJE_WHATSAPP || "{liga}").replace("{liga}", ligaInvitacion(i));
   window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank");
+}
+// Página personal de un amigo (su panel) y el mensaje para mandársela
+function ligaPanel(p) { return BASE + "?p=" + encodeURIComponent(p); }
+function mandarPanel(a) {
+  var texto = (C.MENSAJE_AMIGO_NUEVO || "{liga}").split("{nombre}").join(primerNombre(a.nombre)).split("{liga}").join(ligaPanel(a.p));
+  // con celular se abre directo su chat; sin celular, WhatsApp pregunta a quién mandárselo
+  window.open("https://wa.me/" + (a.celular ? "52" + a.celular : "") + "?text=" + encodeURIComponent(texto), "_blank");
 }
 function copiar(texto) {
   (navigator.clipboard ? navigator.clipboard.writeText(texto) : Promise.reject())
@@ -921,7 +936,8 @@ function pintarTablero(clave, d) {
   pintar(
     '<div class="tab-cab"><div>' + logoHTML("logo-tablero") + '<p class="marca-chica">' + esc(C.NOMBRE_RED) + "</p><h1>Tablero general</h1>" +
       "<p>Actualizado: " + fechaLarga(hoy) + ", " + new Date().toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" }) + "</p></div>" +
-      '<button class="icono-btn" id="actualizar">' + I.refrescar + "Actualizar</button></div>" +
+      '<div class="tab-botones"><button class="icono-btn" id="actualizar">' + I.refrescar + "Actualizar</button>" +
+      '<button class="icono-btn icono-marca" id="alta">' + I.mas + "Agregar amigo</button></div></div>" +
 
     '<div class="tarjeta heroe">' +
       '<div class="fila-num"><span class="grande">' + miles(total) + '</span><span class="de">de ' + miles(meta) + " personas en la red</span></div>" +
@@ -975,7 +991,7 @@ function pintarTablero(clave, d) {
         '<span class="p-est ' + e[0] + '">' + e[1] + "</span></div>";
     }).join("") || '<p class="sub" style="padding:16px 0">' + (parejas.length
       ? "Nadie en este grupo. 👏"
-      : "Todavía no hay amigos. Escríbelos en la hoja de Google, pestaña «Amigos», y usa el menú «Red de amigos › 2. Crear ligas».") + "</p>";
+      : "Todavía no hay amigos. Toca el botón «Agregar amigo» de arriba para dar de alta al primero.") + "</p>";
   }
   pintarLista("todas");
   $$(".chip-f").forEach(function (b) {
@@ -986,6 +1002,85 @@ function pintarTablero(clave, d) {
     };
   });
   $("#actualizar").onclick = function () { vistaTablero(clave); };
+  $("#alta").onclick = function () { vistaAlta(clave); };
+}
+
+// ---------- Dar de alta a un amigo desde el tablero ----------
+var ERRORES_ALTA = {
+  nombre: "Escribe el nombre y al menos un apellido.",
+  celular: "Revisa el celular: deben ser 10 números, o déjalo vacío.",
+  clave: "Esta liga del tablero ya no sirve. Pide la nueva.",
+  hoja: "No se encontró la pestaña «Amigos» en la hoja de Google. Usa ahí el menú «1. Preparar las hojas»."
+};
+function vistaAlta(clave) {
+  pintar(
+    '<div class="barra-arriba"><button class="atras" id="atras">' + I.atras + "Tablero</button></div>" +
+    '<h1 class="pregunta">Agregar amigo</h1>' +
+    '<p class="ayuda">Al guardar se crea su página personal y se la mandas por WhatsApp.</p>' +
+    '<label class="eti-campo" for="alta-nombre">Nombre y apellido</label>' +
+    '<input class="campo" id="alta-nombre" type="text" autocomplete="off" autocapitalize="words" maxlength="80" enterkeyhint="next" placeholder="Ej. Juan López">' +
+    '<p class="nota-campo">Así va a salir en sus invitaciones.</p>' +
+    '<label class="eti-campo" for="alta-cel">Celular <span>(opcional)</span></label>' +
+    '<input class="campo" id="alta-cel" type="tel" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="662 123 4567">' +
+    '<p class="nota-campo">Si lo pones, WhatsApp se abre directo en su chat.</p>' +
+    '<p class="error" id="error" role="alert"></p>' +
+    '<div class="empuja"></div>' +
+    '<div class="abajo"><button class="btn btn-marca" id="guardar">Guardar y crear su página</button></div>'
+  );
+  var nom = $("#alta-nombre"), cel = $("#alta-cel"), error = $("#error"), boton = $("#guardar");
+  function falla(tipo) {
+    var campo = tipo === "nombre" ? nom : tipo === "celular" ? cel : null;
+    error.textContent = ERRORES_ALTA[tipo] || "No se pudo guardar. Revisa tu internet y vuelve a tocar el botón.";
+    if (campo) { campo.classList.add("mal"); sacudir(campo); campo.focus(); }
+  }
+  [nom, cel].forEach(function (c) { c.addEventListener("input", function () { c.classList.remove("mal"); error.textContent = ""; }); });
+  cel.addEventListener("input", function () { cel.value = celularBonito(celular10(cel.value).slice(0, 10)); });
+  nom.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); cel.focus(); } });
+  cel.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); guardar(); } });
+
+  function guardar() {
+    if (boton.disabled) return;
+    var nombre = nombreBonito(nom.value), celular = celular10(cel.value);
+    if (nombre.length < 5 || nombre.indexOf(" ") < 0) return falla("nombre");
+    if (celular && celular.length !== 10) return falla("celular");
+    boton.disabled = true;
+    boton.innerHTML = '<span class="girador"></span> Guardando…';
+    api.alta(clave, nombre, celular).then(function (r) {
+      if (r.ok) return amigoListo(clave, { nombre: r.nombre, i: r.i, p: r.p, celular: celular, yaExiste: r.yaExiste });
+      throw new Error(r.error || "");
+    }).catch(function (e) {
+      boton.disabled = false;
+      boton.textContent = "Guardar y crear su página";
+      falla(e.message);
+    });
+  }
+  boton.onclick = guardar;
+  $("#atras").onclick = function () { vistaTablero(clave); };
+  setTimeout(function () { nom.focus(); }, 80);
+}
+
+function amigoListo(clave, a) {
+  var corto = esc(primerNombre(a.nombre));
+  pintar(
+    logoHTML("logo-centro") +
+    '<svg class="check" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><path d="M30 52l13 13 27-29"/></svg>' +
+    '<h1 class="pregunta centro">' + (a.yaExiste ? esc(a.nombre) + " ya estaba en la red" : "¡Listo! " + esc(a.nombre) + " ya está en la red") + "</h1>" +
+    '<p class="lema centro">' + (a.yaExiste
+      ? "Esta es su misma página de siempre. Puedes mandársela otra vez."
+      : "Ahora mándale su página personal para que empiece a invitar.") + "</p>" +
+    (a.yaExiste ? '<div class="consejo"><span>👥</span><p>¿Es <b>otra persona</b> con el mismo nombre? Agrégala con su segundo apellido.</p></div>' : "") +
+    '<div class="empuja"></div>' +
+    '<div class="acciones">' +
+      '<button class="btn btn-wa" id="wa">' + I.wa + "Mandar por WhatsApp</button>" +
+      '<button class="btn btn-claro" id="otro">' + I.mas + "Agregar a otro amigo</button>" +
+      '<div class="dos-enlaces"><button class="enlace" id="copiar">Copiar su liga</button><button class="enlace" id="volver">Volver al tablero</button></div>' +
+    "</div>" +
+    '<div class="consejo gris"><span>🔒</span><p>Su página es <b>privada</b>: mándasela solo a ' + corto + ". Si algún día se le pierde, vuelve a escribir su nombre en «Agregar amigo» y saldrá la misma liga.</p></div>"
+  );
+  $("#wa").onclick = function () { mandarPanel(a); };
+  $("#copiar").onclick = function () { copiar(ligaPanel(a.p)); };
+  $("#otro").onclick = function () { vistaAlta(clave); };
+  $("#volver").onclick = function () { vistaTablero(clave); };
 }
 function kpi(eti, valor, nota) { return '<div class="kpi"><span>' + eti + "</span><b>" + valor + "</b>" + (nota ? "<small>" + nota + "</small>" : "") + "</div>"; }
 function chipFiltro(id, texto, n, activo) {
@@ -1052,7 +1147,7 @@ function vistaInicio() {
     '<button class="enlace" id="borrar-demo" style="align-self:center">Borrar los registros y la foto de prueba</button>'
   );
   $("#borrar-demo").onclick = function () {
-    localStorage.removeItem("red-demo-registros"); localStorage.removeItem("red-demo-foto");
+    localStorage.removeItem("red-demo-registros"); localStorage.removeItem("red-demo-foto"); localStorage.removeItem("red-demo-amigos");
     avisar("Registros de prueba borrados");
   };
 }
@@ -1097,7 +1192,9 @@ function crearDemo() {
     var uno = nombre.replace(/^(\S+) y .* (\S+)$/, "$1 $2");
     return { nombre: uno, i: k ? "p" + k : "demo", p: k ? "x" + k : "demo-panel", porDia: porDia };
   });
-  var LLAVE = "red-demo-registros", LLAVE_FOTO = "red-demo-foto";
+  var LLAVE = "red-demo-registros", LLAVE_FOTO = "red-demo-foto", LLAVE_ALTAS = "red-demo-amigos";
+  function altas() { try { return JSON.parse(localStorage.getItem(LLAVE_ALTAS)) || []; } catch (e) { return []; } }
+  altas().forEach(function (a) { parejas.push({ nombre: a.nombre, i: a.i, p: a.p, porDia: {} }); });
   function guardados() { try { return JSON.parse(localStorage.getItem(LLAVE)) || []; } catch (e) { return []; } }
   function porDiaDe(p) {
     var pd = Object.assign({}, p.porDia);
@@ -1130,6 +1227,14 @@ function crearDemo() {
       if (clave !== "demo-panel") return espera({ ok: false });
       foto ? localStorage.setItem(LLAVE_FOTO, foto) : localStorage.removeItem(LLAVE_FOTO);
       return espera({ ok: true });
+    },
+    alta: function (clave, nombre) {
+      var ya = parejas.filter(function (x) { return sinAcentos(x.nombre) === sinAcentos(nombre); })[0];
+      if (ya) return espera({ ok: true, yaExiste: true, nombre: ya.nombre, i: ya.i, p: ya.p });
+      var n = altas().length + 1, a = { nombre: nombre, i: "nuevo" + n, p: "panel-nuevo" + n };
+      localStorage.setItem(LLAVE_ALTAS, JSON.stringify(altas().concat([a])));
+      parejas.push({ nombre: a.nombre, i: a.i, p: a.p, porDia: {} });
+      return espera({ ok: true, nombre: a.nombre, i: a.i, p: a.p });
     },
     panel: function (clave) {
       var p = parejas.filter(function (x) { return x.p === clave; })[0];

@@ -40,6 +40,16 @@ window.CONFIG = {
     "¡Hola! Te invito a sumarte a *Hermosillo nos une*, redes afectivas de Célida López, " +
     "precandidata a la alcaldía de Hermosillo. Solo toma un minuto 🙌\n\n{liga}",
 
+  // Mensaje para un amigo nuevo, con la liga de su página personal (se manda desde el tablero general).
+  // {nombre} y {liga} se cambian solos.
+  MENSAJE_AMIGO_NUEVO:
+    "¡Hola, {nombre}! 👋 Te invito a ser parte del equipo de *Hermosillo nos une*, redes afectivas de " +
+    "Célida López, precandidata a la alcaldía de Hermosillo.\n\n" +
+    "Esta es tu página personal:\n{liga}\n\n" +
+    "1. Ábrela y pon tu foto.\n" +
+    "2. Toca «Invitar por WhatsApp» y mándales la invitación a tus conocidos.\n\n" +
+    "📌 Guárdala y no la compartas: es solo para ti.",
+
   // Quién es responsable de los datos (aparece junto al aviso de privacidad).
   RESPONSABLE_DATOS: "el equipo de Hermosillo nos une",
 
