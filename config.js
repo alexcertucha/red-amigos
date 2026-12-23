@@ -43,7 +43,7 @@ window.CONFIG = {
   // Mensaje para un amigo nuevo, con la liga de su página personal (se manda desde el tablero general).
   // {nombre} y {liga} se cambian solos.
   MENSAJE_AMIGO_NUEVO:
-    "¡Hola, {nombre}! 👋 Bienvenido al equipo de *Hermosillo nos une*, redes afectivas de " +
+    "¡Hola, {nombre}! 👋 Te damos la bienvenida al equipo de *Hermosillo nos une*, redes afectivas de " +
     "Célida López, precandidata a la alcaldía de Hermosillo.\n\n" +
     "Esta es tu página personal:\n{liga}\n\n" +
     "1. Ábrela y pon tu foto.\n" +
