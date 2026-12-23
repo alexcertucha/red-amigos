@@ -243,6 +243,7 @@ a{color:var(--marca)}
 .icono-marca:hover{background:var(--marca-osc);border-color:var(--marca-osc)}
 .eti-campo{display:block;font-weight:700;margin:4px 0 8px}
 .eti-campo span{font-weight:500;color:var(--tinta-2)}
+.campo-nip{text-align:center;font-size:38px;letter-spacing:.45em;padding-left:calc(20px + .45em)}
 .nota-campo{margin:8px 0 22px;font-size:16px;color:var(--tinta-2)}
 .dos-enlaces{display:flex;flex-wrap:wrap;justify-content:center;gap:0 28px}
 .heroe{padding:28px}
@@ -440,10 +441,10 @@ function enviar(datos) {
 var api = DEMO ? crearDemo() : {
   amigo: function (i) { return pedir({ accion: "amigo", i: i }); },
   panel: function (p) { return pedir({ accion: "panel", p: p }); },
-  admin: function (clave) { return pedir({ accion: "admin", clave: clave }); },
+  admin: function (clave, nip) { return enviar({ accion: "admin", clave: clave, nip: nip }); },
   registrar: function (d) { d.accion = "registrar"; return enviar(d); },
   foto: function (p, foto) { return enviar({ accion: "foto", p: p, foto: foto }); },
-  alta: function (clave, nombre, celular) { return enviar({ accion: "alta", clave: clave, nombre: nombre, celular: celular }); }
+  alta: function (clave, nip, nombre, celular) { return enviar({ accion: "alta", clave: clave, nip: nip, nombre: nombre, celular: celular }); }
 };
 
 // ====================================================================
@@ -484,8 +485,8 @@ function abrirWhatsApp(i) {
 function ligaPanel(p) { return BASE + "?p=" + encodeURIComponent(p); }
 function mandarPanel(a) {
   var texto = (C.MENSAJE_AMIGO_NUEVO || "{liga}").split("{nombre}").join(primerNombre(a.nombre)).split("{liga}").join(ligaPanel(a.p));
-  // con celular se abre directo su chat; sin celular, WhatsApp pregunta a quién mandárselo
-  window.open("https://wa.me/" + (a.celular ? "52" + a.celular : "") + "?text=" + encodeURIComponent(texto), "_blank");
+  // se abre directo en su chat
+  window.open("https://wa.me/52" + a.celular + "?text=" + encodeURIComponent(texto), "_blank");
 }
 function copiar(texto) {
   (navigator.clipboard ? navigator.clipboard.writeText(texto) : Promise.reject())
@@ -905,9 +906,46 @@ document.addEventListener("visibilitychange", function () {
 // ====================================================================
 var ESTADOS_T = { meta: ["meta", "Meta lograda"], aldia: ["aldia", "Al día"], casi: ["casi", "Casi al día"], atras: ["atras-e", "Con atraso"] };
 
+// El NIP se escribe una vez y se recuerda solo mientras esta pestaña siga abierta. Quien lo revisa es la hoja de Google.
+var LLAVE_NIP = "red-nip", nipActual = "";
+try { nipActual = sessionStorage.getItem(LLAVE_NIP) || ""; } catch (e) {}
+function recordarNip(nip) {
+  nipActual = nip;
+  try { nip ? sessionStorage.setItem(LLAVE_NIP, nip) : sessionStorage.removeItem(LLAVE_NIP); } catch (e) {}
+}
+var ERRORES_NIP = {
+  nip: "Ese NIP no es. Inténtalo otra vez.",
+  bloqueado: "Hubo varios intentos equivocados. Espera 15 minutos y vuelve a intentarlo."
+};
+function vistaNip(clave, problema) {
+  pintar(
+    logoHTML("logo-arriba") +
+    '<div class="sello">' + I.candado + "</div>" +
+    '<h1 class="pregunta"><label for="nip">Escribe el NIP</label></h1>' +
+    '<p class="ayuda" id="ayuda">Son 4 números. Es para abrir el tablero general.' + (DEMO ? " En el modo de prueba es <b>1234</b>." : "") + "</p>" +
+    '<input class="campo campo-nip" id="nip" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="4" enterkeyhint="go" placeholder="••••" aria-describedby="ayuda error">' +
+    '<p class="error" id="error" role="alert">' + (problema ? ERRORES_NIP[problema] : "") + "</p>" +
+    '<div class="empuja"></div>' +
+    '<div class="abajo"><button class="btn btn-marca" id="entrar">Entrar</button></div>'
+  );
+  var campo = $("#nip"), error = $("#error");
+  function entrar() {
+    if (campo.value.length !== 4) { error.textContent = "El NIP lleva 4 números."; campo.classList.add("mal"); sacudir(campo); campo.focus(); return; }
+    recordarNip(campo.value);
+    vistaTablero(clave);
+  }
+  if (problema) { campo.classList.add("mal"); sacudir(campo); }
+  campo.addEventListener("input", function () { campo.value = soloDigitos(campo.value).slice(0, 4); campo.classList.remove("mal"); error.textContent = ""; });
+  campo.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); entrar(); } });
+  $("#entrar").onclick = entrar;
+  setTimeout(function () { campo.focus(); }, 80);
+}
+
 function vistaTablero(clave) {
+  if (!nipActual) return vistaNip(clave);
   cargando("Cargando el tablero…");
-  api.admin(clave).then(function (d) {
+  api.admin(clave, nipActual).then(function (d) {
+    if (!d.ok && ERRORES_NIP[d.error]) { recordarNip(""); return vistaNip(clave, d.error); }
     if (!d.ok) return mensaje("🔒", "Esta liga no abre el tablero", "Revisa que la liga esté completa. La clave se cambia en la hoja de Google.");
     pintarTablero(clave, d);
   }).catch(function () { sinInternet(function () { vistaTablero(clave); }); });
@@ -1008,7 +1046,8 @@ function pintarTablero(clave, d) {
 // ---------- Dar de alta a un amigo desde el tablero ----------
 var ERRORES_ALTA = {
   nombre: "Escribe el nombre y al menos un apellido.",
-  celular: "Revisa el celular: deben ser 10 números, o déjalo vacío.",
+  celular: "Revisa el celular: deben ser 10 números.",
+  datos: "La hoja de Google tiene el código anterior. Falta publicar la nueva versión en Apps Script.",
   clave: "Esta liga del tablero ya no sirve. Pide la nueva.",
   hoja: "No se encontró la pestaña «Amigos» en la hoja de Google. Usa ahí el menú «1. Preparar las hojas»."
 };
@@ -1020,9 +1059,9 @@ function vistaAlta(clave) {
     '<label class="eti-campo" for="alta-nombre">Nombre y apellido</label>' +
     '<input class="campo" id="alta-nombre" type="text" autocomplete="off" autocapitalize="words" maxlength="80" enterkeyhint="next" placeholder="Ej. Juan López">' +
     '<p class="nota-campo">Así va a salir en sus invitaciones.</p>' +
-    '<label class="eti-campo" for="alta-cel">Celular <span>(opcional)</span></label>' +
+    '<label class="eti-campo" for="alta-cel">Celular</label>' +
     '<input class="campo" id="alta-cel" type="tel" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="662 123 4567">' +
-    '<p class="nota-campo">Si lo pones, WhatsApp se abre directo en su chat.</p>' +
+    '<p class="nota-campo">Ahí le vas a mandar su página. No se puede repetir entre amigos.</p>' +
     '<p class="error" id="error" role="alert"></p>' +
     '<div class="empuja"></div>' +
     '<div class="abajo"><button class="btn btn-marca" id="guardar">Guardar y crear su página</button></div>'
@@ -1042,11 +1081,12 @@ function vistaAlta(clave) {
     if (boton.disabled) return;
     var nombre = nombreBonito(nom.value), celular = celular10(cel.value);
     if (nombre.length < 5 || nombre.indexOf(" ") < 0) return falla("nombre");
-    if (celular && celular.length !== 10) return falla("celular");
+    if (celular.length !== 10) return falla("celular");
     boton.disabled = true;
     boton.innerHTML = '<span class="girador"></span> Guardando…';
-    api.alta(clave, nombre, celular).then(function (r) {
-      if (r.ok) return amigoListo(clave, { nombre: r.nombre, i: r.i, p: r.p, celular: celular, yaExiste: r.yaExiste });
+    api.alta(clave, nipActual, nombre, celular).then(function (r) {
+      if (r.ok) return amigoListo(clave, { nombre: r.nombre, i: r.i, p: r.p, celular: celular, yaExiste: r.yaExiste, completado: r.completado });
+      if (ERRORES_NIP[r.error]) { recordarNip(""); return vistaNip(clave, r.error); }
       throw new Error(r.error || "");
     }).catch(function (e) {
       boton.disabled = false;
@@ -1064,18 +1104,20 @@ function amigoListo(clave, a) {
   pintar(
     logoHTML("logo-centro") +
     '<svg class="check" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><path d="M30 52l13 13 27-29"/></svg>' +
-    '<h1 class="pregunta centro">' + (a.yaExiste ? esc(a.nombre) + " ya estaba en la red" : "¡Listo! " + esc(a.nombre) + " ya está en la red") + "</h1>" +
-    '<p class="lema centro">' + (a.yaExiste
-      ? "Esta es su misma página de siempre. Puedes mandársela otra vez."
+    '<h1 class="pregunta centro">' + (a.completado ? esc(a.nombre) + " ya estaba en la red" : a.yaExiste ? "Ese celular ya es de " + esc(a.nombre) : "¡Listo! " + esc(a.nombre) + " ya está en la red") + "</h1>" +
+    '<p class="lema centro">' + (a.completado ? "Le faltaba su celular y ya quedó guardado. Su página es la misma de siempre."
+      : a.yaExiste ? "No se creó otra página. Puedes mandarle otra vez la suya."
       : "Ahora mándale su página personal para que empiece a invitar.") + "</p>" +
-    (a.yaExiste ? '<div class="consejo"><span>👥</span><p>¿Es <b>otra persona</b> con el mismo nombre? Agrégala con su segundo apellido.</p></div>' : "") +
+    (a.yaExiste ? '<div class="consejo"><span>👥</span><p>' + (a.completado
+      ? "¿Es <b>otra persona</b> con el mismo nombre? No le mandes esta página: corrige el celular en la hoja de Google y agrégala con su segundo apellido."
+      : "¿Es <b>otra persona</b>? Agrégala con su propio celular.") + "</p></div>" : "") +
     '<div class="empuja"></div>' +
     '<div class="acciones">' +
       '<button class="btn btn-wa" id="wa">' + I.wa + "Mandar por WhatsApp</button>" +
       '<button class="btn btn-claro" id="otro">' + I.mas + "Agregar a otro amigo</button>" +
       '<div class="dos-enlaces"><button class="enlace" id="copiar">Copiar su liga</button><button class="enlace" id="volver">Volver al tablero</button></div>' +
     "</div>" +
-    '<div class="consejo gris"><span>🔒</span><p>Su página es <b>privada</b>: mándasela solo a ' + corto + ". Si algún día se le pierde, vuelve a escribir su nombre en «Agregar amigo» y saldrá la misma liga.</p></div>"
+    '<div class="consejo gris"><span>🔒</span><p>Su página es <b>privada</b>: mándasela solo a ' + corto + ". Si algún día se le pierde, vuelve a escribir su nombre y celular en «Agregar amigo» y saldrá la misma liga.</p></div>"
   );
   $("#wa").onclick = function () { mandarPanel(a); };
   $("#copiar").onclick = function () { copiar(ligaPanel(a.p)); };
@@ -1194,7 +1236,7 @@ function crearDemo() {
   });
   var LLAVE = "red-demo-registros", LLAVE_FOTO = "red-demo-foto", LLAVE_ALTAS = "red-demo-amigos";
   function altas() { try { return JSON.parse(localStorage.getItem(LLAVE_ALTAS)) || []; } catch (e) { return []; } }
-  altas().forEach(function (a) { parejas.push({ nombre: a.nombre, i: a.i, p: a.p, porDia: {} }); });
+  altas().forEach(function (a) { parejas.push({ nombre: a.nombre, i: a.i, p: a.p, celular: a.celular, porDia: {} }); });
   function guardados() { try { return JSON.parse(localStorage.getItem(LLAVE)) || []; } catch (e) { return []; } }
   function porDiaDe(p) {
     var pd = Object.assign({}, p.porDia);
@@ -1228,12 +1270,12 @@ function crearDemo() {
       foto ? localStorage.setItem(LLAVE_FOTO, foto) : localStorage.removeItem(LLAVE_FOTO);
       return espera({ ok: true });
     },
-    alta: function (clave, nombre) {
-      var ya = parejas.filter(function (x) { return sinAcentos(x.nombre) === sinAcentos(nombre); })[0];
+    alta: function (clave, nip, nombre, celular) {
+      var ya = parejas.filter(function (x) { return x.celular === celular; })[0];
       if (ya) return espera({ ok: true, yaExiste: true, nombre: ya.nombre, i: ya.i, p: ya.p });
-      var n = altas().length + 1, a = { nombre: nombre, i: "nuevo" + n, p: "panel-nuevo" + n };
+      var n = altas().length + 1, a = { nombre: nombre, i: "nuevo" + n, p: "panel-nuevo" + n, celular: celular };
       localStorage.setItem(LLAVE_ALTAS, JSON.stringify(altas().concat([a])));
-      parejas.push({ nombre: a.nombre, i: a.i, p: a.p, porDia: {} });
+      parejas.push({ nombre: a.nombre, i: a.i, p: a.p, celular: celular, porDia: {} });
       return espera({ ok: true, nombre: a.nombre, i: a.i, p: a.p });
     },
     panel: function (clave) {
@@ -1253,8 +1295,9 @@ function crearDemo() {
         semana: sumar(pd, semana), lugar: 1 + totales.filter(function (t) { return t > total; }).length,
         deAmigos: parejas.length, recientes: propios.concat(inventados).slice(0, 8) });
     },
-    admin: function (clave) {
+    admin: function (clave, nip) {
       if (clave !== "demo") return espera({ ok: false });
+      if (nip !== "1234") return espera({ ok: false, error: "nip" });
       var porDia = {}, porSeccion = {};
       var filas = parejas.map(function (p) {
         var pd = porDiaDe(p);
